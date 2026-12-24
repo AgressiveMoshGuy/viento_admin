@@ -8,11 +8,11 @@
   <div class="catalog-panel">
     <h1>{{ item.name|default:sku }}</h1>
     <p class="catalog-lead">
-      {% if item %}
+      {% if item and perms.catalog_admin.change_catalog %}
         <a href="{% url 'admin:catalog_edit_item' %}?sku={{ sku|urlencode:'' }}">Редактировать</a>
         ·
       {% endif %}
-      {% if item %}<a href="{% url 'admin:catalog_add_item' %}?copy_from={{ sku|urlencode:'' }}">Создать похожий</a> ·{% endif %}
+      {% if item and perms.catalog_admin.change_catalog %}<a href="{% url 'admin:catalog_add_item' %}?copy_from={{ sku|urlencode:'' }}">Создать похожий</a> ·{% endif %}
       <a href="{% url 'admin:catalog_items' %}">К списку товаров</a>
     </p>
 
