@@ -1,4 +1,5 @@
 import json
+import re
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -260,3 +261,39 @@ class ItemsListPageTests(TestCase):
         self.fake.fail = False
         response = self.get("?limit=100&page=1&sort=name_asc")
         self.assertContains(response, "Товаров в каталоге: <strong>3</strong>")
+
+    def test_link_without_page_and_limit_works(self):
+        for query in ("", "?category_id=1", "?category_id=1&page=&limit=&sort="):
+            with self.subTest(query=query):
+                self.assertContains(self.get(query), ": <strong>3</strong>")
+
+    def test_shows_category_name_price_in_rubles_and_labels(self):
+        self.fake.items[0]["filters"] = {"timer": True, "color": "white"}
+        response = self.get()
+        self.assertContains(response, "Вентиляторы осевые</div>", count=3)
+        self.assertContains(response, "10\xa0₽")
+        self.assertContains(response, ">Да</div>")
+        self.assertContains(response, ">Белый</div>")
+        self.assertNotContains(response, ">True<")
+
+    def test_visible_columns_by_default(self):
+        html = self.get().content.decode()
+        head = html[html.index("<thead>") : html.index("</thead>")]
+        self.assertEqual(
+            re.findall(r'<th(?: class="catalog-col")? data-col-id="(\w+)"', head),
+            ["name", "sku", "category", "price", "actions"],
+        )
+
+
+class HeaderTests(TestCase):
+    def test_every_catalog_page_has_title_user_and_logout(self):
+        cache.clear()
+        self.client.force_login(get_user_model().objects.create_superuser(username="tester"))
+        with patch("catalog_admin.views._client", return_value=FakeClient()):
+            for path in ("", "items/add/", "items/edit/?sku=SKU-1", "items/card/?sku=SKU-1", "quality/", "help/"):
+                with self.subTest(path=path):
+                    response = self.client.get(f"/catalog/{path}")
+                    self.assertContains(response, "| Каталог Viento</title>")
+                    self.assertContains(response, 'action="/logout/"')
+                    self.assertContains(response, "<strong>tester</strong>")
+                    self.assertContains(response, "<h1>", count=1)

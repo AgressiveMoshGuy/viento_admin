@@ -8,7 +8,7 @@ from typing import Any
 from urllib.parse import urlencode
 
 from django.conf import settings
-from django.contrib import messages
+from django.contrib import admin, messages
 from django.core.cache import cache
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
@@ -17,6 +17,7 @@ from django.urls import reverse
 from .api import GoAPIError, GoCatalogApiClient
 from .errors import field_error
 from .form_tabs import build_tabs
+from .labels import value_label
 from .quality import issue_label, issue_matches, summarize
 from .specs import infer_schema
 from .forms import ItemForm, ItemSearchForm, item_initial
@@ -33,6 +34,11 @@ logger = logging.getLogger(__name__)
 
 def _client() -> GoCatalogApiClient:
     return GoCatalogApiClient()
+
+
+def _render(request: HttpRequest, template: str, context: dict[str, Any]) -> HttpResponse:
+    """Страница каталога с общей шапкой админки: название, имя пользователя, выход."""
+    return render(request, template, {**admin.site.each_context(request), "is_nav_sidebar_enabled": False, **context})
 
 
 def _report_api_error(request: HttpRequest, exc: GoAPIError, action: str, not_found: "str | None" = None) -> None:
@@ -170,15 +176,13 @@ def _active_conditions(
                 parts.append(f"до {_format_filter_number(high)}")
             result.append(f"{label}: {' '.join(parts)}")
         elif str(entry.get("value", "")).strip():
-            result.append(f"{label}: {entry['value']}")
+            result.append(f"{label}: {value_label(entry['value'])}")
     return result
 
 
 def items_list(request: HttpRequest) -> HttpResponse:
-    params = request.GET.copy()
-    if not params:
-        params = {"limit": "100", "page": "1", "sort": "name_asc"}
-    form = ItemSearchForm(params)
+    chosen = {key: value for key, value in request.GET.items() if value}
+    form = ItemSearchForm({"limit": "100", "page": "1", "sort": "name_asc", **chosen})
 
     items: list[dict[str, Any]] = []
     total = 0
@@ -282,7 +286,7 @@ def items_list(request: HttpRequest) -> HttpResponse:
                 for node in filters_tree
             }
             display_filter_columns = _collect_filter_columns(items, filter_descriptions=filter_descriptions)
-            items = _with_display_filters(current_page_items)
+            items = _with_display_fields(current_page_items, category_tree)
         except GoAPIError as exc:
             load_failed = True
             _report_api_error(request, exc, "загрузить список товаров")
@@ -340,8 +344,9 @@ def items_list(request: HttpRequest) -> HttpResponse:
         "selected_category_id": selected_category_id,
         "display_filter_columns": display_filter_columns,
         "active_nav": "items",
+        "title": "Список товаров",
     }
-    return render(request, "admin/catalog_admin/items_list.html", context)
+    return _render(request, "admin/catalog_admin/items_list.html", context)
 
 
 def _apply_local_filters(
@@ -545,6 +550,8 @@ def _build_filters_tree(
     tree: list[dict[str, Any]] = []
     for key in sorted(bucket.keys()):
         values = [{"value": val, "count": cnt} for val, cnt in sorted(bucket[key].items())]
+        for entry in values:
+            entry["display_value"] = value_label(entry["value"])
         numeric_values = [_parse_filter_number(entry["value"]) for entry in values]
         is_numeric = bool(values) and all(value is not None for value in numeric_values)
         if is_numeric:
@@ -700,10 +707,13 @@ def _collect_filter_columns(
     ]
 
 
-def _with_display_filters(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _with_display_fields(items: list[dict[str, Any]], tree: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    categories = dict(_category_choices(tree))
     result: list[dict[str, Any]] = []
     for item in items:
         display_item = dict(item)
+        display_item["category_path"] = categories.get(item.get("category_id"), f"№{item.get('category_id')}")
+        display_item["category_name"] = display_item["category_path"].split(" / ")[-1]
         display_item["display_filters"] = {
             key: value
             for key, value in _item_filters(item).items()
@@ -810,15 +820,15 @@ def quality_dashboard(request: HttpRequest) -> HttpResponse:
         base = {"limit": 100, "page": 1, "sort": "name_asc"}
         for row in summary["rows"]:
             row["link"] = "?" + urlencode({**base, "issue": row["key"]})
-    return render(
+    return _render(
         request,
         "admin/catalog_admin/quality.html",
-        {"summary": summary, "fetched_at_label": fetched_at_label, "active_nav": "quality"},
+        {"summary": summary, "fetched_at_label": fetched_at_label, "active_nav": "quality", "title": "Качество каталога"},
     )
 
 
 def help_page(request: HttpRequest) -> HttpResponse:
-    return render(request, "admin/catalog_admin/help.html", {"active_nav": "help"})
+    return _render(request, "admin/catalog_admin/help.html", {"active_nav": "help", "title": "Как работать"})
 
 
 def item_details_legacy(request: HttpRequest, sku: str) -> HttpResponse:
@@ -830,16 +840,27 @@ def item_details(request: HttpRequest) -> HttpResponse:
     if not sku.strip():
         return redirect("admin:catalog_items")
     item = None
+    descriptions: dict[str, str] = {}
+    client = _client()
     try:
-        item = _client().get_item_details(sku)
+        item = client.get_item_details(sku)
+        catalog = _load_catalog(client, "", False)
+        item = _with_display_fields([item], catalog["tree"])[0]
+        descriptions = catalog["descriptions"]
     except GoAPIError as exc:
         _report_api_error(
             request, exc, "открыть карточку товара", not_found=f"Товара с артикулом «{sku}» нет в каталоге."
         )
-    return render(
+    return _render(
         request,
         "admin/catalog_admin/item_details.html",
-        {"item": item, "sku": sku, "active_nav": "items"},
+        {
+            "item": item,
+            "specs": [(descriptions.get(key) or key, value) for key, value in (item or {}).get("display_filters", {}).items()],
+            "sku": sku,
+            "active_nav": "items",
+            "title": "Карточка товара",
+        },
     )
 
 
@@ -925,7 +946,7 @@ def add_item(request: HttpRequest) -> HttpResponse:
         except GoAPIError as exc:
             _report_save_error(request, form, exc, "создать товар")
 
-    return render(request, "admin/catalog_admin/add_item.html", {"active_nav": "add", **_form_context(form, catalog)})
+    return _render(request, "admin/catalog_admin/add_item.html", {"active_nav": "add", "title": "Добавить товар", **_form_context(form, catalog)})
 
 
 def _load_for_edit(request: HttpRequest, sku: str) -> tuple[dict[str, Any], dict[str, Any]] | None:
@@ -953,10 +974,10 @@ def edit_item(request: HttpRequest) -> HttpResponse:
         messages.warning(request, "Выберите товар в списке и нажмите «Редактировать».")
         return redirect("admin:catalog_items")
 
-    context: dict[str, Any] = {"sku": sku, "active_nav": "items"}
+    context: dict[str, Any] = {"sku": sku, "active_nav": "items", "title": "Редактировать товар"}
     loaded = _load_for_edit(request, sku)
     if loaded is None:
-        return render(request, "admin/catalog_admin/edit_item.html", context)
+        return _render(request, "admin/catalog_admin/edit_item.html", context)
 
     item, catalog = loaded
     form = ItemForm(request.POST or None, **_form_choices(catalog), item=item)
@@ -976,4 +997,4 @@ def edit_item(request: HttpRequest) -> HttpResponse:
             )
 
     context.update(item=item, **_form_context(form, catalog))
-    return render(request, "admin/catalog_admin/edit_item.html", context)
+    return _render(request, "admin/catalog_admin/edit_item.html", context)
