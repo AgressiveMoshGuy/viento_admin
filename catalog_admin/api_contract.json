@@ -1,0 +1,129 @@
+{
+  "POST /auth/token": {
+    "query": []
+  },
+  "POST /auth/refresh": {
+    "query": [],
+    "required": [
+      "refreshToken"
+    ],
+    "fields": {
+      "refreshToken": null
+    }
+  },
+  "GET /catalog/search": {
+    "query": [
+      "limit",
+      "offset",
+      "q"
+    ]
+  },
+  "GET /catalog/list": {
+    "query": [
+      "limit",
+      "offset"
+    ]
+  },
+  "GET /catalog/tree": {
+    "query": []
+  },
+  "GET /catalog/filter-descriptions": {
+    "query": []
+  },
+  "GET /catalog/items/{sku}": {
+    "query": []
+  },
+  "POST /admin/items": {
+    "query": [],
+    "required": [
+      "category_id",
+      "name",
+      "price"
+    ],
+    "fields": {
+      "category_id": null,
+      "color": [
+        "white",
+        "black",
+        "silver",
+        "gold",
+        "red",
+        "grey",
+        "ivory",
+        "chrome",
+        "brown",
+        "cream"
+      ],
+      "description": null,
+      "filters": null,
+      "height": null,
+      "length": null,
+      "material": [
+        "plastic",
+        "metal",
+        "aluminum",
+        "glass",
+        "stainless_steel"
+      ],
+      "name": null,
+      "price": null,
+      "seo_description": null,
+      "seo_title": null,
+      "sku": null,
+      "slug": null,
+      "status": [
+        "draft",
+        "published",
+        "archived"
+      ],
+      "weight": null,
+      "width": null
+    }
+  },
+  "POST /admin/items/edit/{sku}": {
+    "query": [],
+    "required": [],
+    "fields": {
+      "category_id": null,
+      "color": [
+        "white",
+        "black",
+        "silver",
+        "gold",
+        "red",
+        "grey",
+        "ivory",
+        "chrome",
+        "brown",
+        "cream"
+      ],
+      "description": null,
+      "filters": null,
+      "height": null,
+      "length": null,
+      "material": [
+        "plastic",
+        "metal",
+        "aluminum",
+        "glass",
+        "stainless_steel"
+      ],
+      "name": null,
+      "price": null,
+      "seo_description": null,
+      "seo_title": null,
+      "sku": null,
+      "slug": null,
+      "status": [
+        "draft",
+        "published",
+        "archived"
+      ],
+      "weight": null,
+      "width": null
+    }
+  },
+  "POST /admin/items/delete/{sku}": {
+    "query": []
+  }
+}
