@@ -37,9 +37,9 @@
     <tbody>
       {% for item in items %}
         <tr>
-          <td data-col-id="name" data-label="Название"><div class="catalog-cell-resizable">{{ item.name }}</div></td>
+          <td data-col-id="name" data-label="Название"><div class="catalog-cell-resizable">{{ item.name }}{% if item.status == "draft" or item.status == "archived" %} <span class="catalog-status catalog-status--{{ item.status }}">{{ item.status|status_label }}</span>{% endif %}</div></td>
           <td data-col-id="sku" data-label="Артикул"><div class="catalog-cell-resizable">
-            {% if item.sku %}<a href="{% url 'admin:catalog_item_details' %}?sku={{ item.sku|urlencode:'' }}">{{ item.sku }}</a>{% else %}—{% endif %}
+            {% if item.sku %}<a href="{% url 'admin:catalog_item_details' %}?sku={{ item.sku|urlencode:'' }}&amp;back={{ back|urlencode:'' }}">{{ item.sku }}</a>{% else %}—{% endif %}
           </div></td>
           <td data-col-id="category" data-label="Категория"><div class="catalog-cell-resizable" title="{{ item.category_path }}">{{ item.category_name }}</div></td>
           <td data-col-id="price" data-label="Цена"><div class="catalog-cell-resizable">{{ item.price|rubles }}</div></td>
@@ -55,8 +55,9 @@
             <div class="catalog-row-actions">
               {% if item.sku %}
                 {% if perms.catalog_admin.change_catalog %}<a href="{% url 'admin:catalog_edit_item' %}?sku={{ item.sku|urlencode:'' }}">Редактировать</a>{% endif %}
-                <a href="{% url 'admin:catalog_item_details' %}?sku={{ item.sku|urlencode:'' }}">Карточка</a>
+                <a href="{% url 'admin:catalog_item_details' %}?sku={{ item.sku|urlencode:'' }}&amp;back={{ back|urlencode:'' }}">Карточка</a>
                 {% if perms.catalog_admin.change_catalog %}<a href="{% url 'admin:catalog_add_item' %}?copy_from={{ item.sku|urlencode:'' }}">Создать похожий</a>{% endif %}
+                {% include "admin/catalog_admin/partials/status_button.html" %}
               {% endif %}
             </div>
           </td>

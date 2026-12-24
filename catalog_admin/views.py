@@ -9,17 +9,18 @@ from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib import admin, messages
-from django.contrib.admin.models import ADDITION, CHANGE, LogEntry
+from django.contrib.admin.models import ADDITION, CHANGE, DELETION, LogEntry
 from django.contrib.contenttypes.models import ContentType
 from django.core.cache import cache
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpRequest, HttpResponse, HttpResponseBadRequest, QueryDict
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.views.decorators.http import require_http_methods, require_POST
 
 from .api import GoAPIError, GoCatalogApiClient
 from .errors import field_error
 from .form_tabs import build_tabs
-from .labels import value_label
+from .labels import STATUSES, value_label
 from .models import Item
 from .quality import issue_label, issue_matches, summarize
 from .specs import infer_schema
@@ -105,7 +106,7 @@ def _load_catalog(client: GoCatalogApiClient, query: str, refresh: bool) -> dict
 
 def _list_query(cleaned: dict[str, Any], **overrides: Any) -> str:
     """Строка запроса для ссылок списка: значения кодируются, пустые пропускаются."""
-    keys = ("q", "category_id", "issue", "filter_key", "filter_value", "filter_min", "filter_max", "filters_json", "sort", "limit", "page")
+    keys = ("q", "category_id", "issue", "status", "filter_key", "filter_value", "filter_min", "filter_max", "filters_json", "sort", "limit", "page")
     data = {key: cleaned.get(key) for key in keys}
     data.update(overrides)
     return urlencode({key: value for key, value in data.items() if value not in (None, "", [])})
@@ -153,6 +154,7 @@ def _active_conditions(
     descriptions: dict[str, str],
     code: str | None = None,
     issue: str = "",
+    status: str = "",
 ) -> list[str]:
     """Что сейчас выбрано, простыми словами: для строки «Выбрано» над списком.
 
@@ -167,6 +169,8 @@ def _active_conditions(
         result.append(f"Категория: {_category_name(tree, category_id) or category_id}")
     if issue and issue_label(issue):
         result.append(f"Проблема: {issue_label(issue)}")
+    if status:
+        result.append(f"Статус: {STATUSES[status]}")
     for entry in selected_filters:
         key = entry["key"]
         label = descriptions.get(key) or ("Расход воздуха" if key == "airflow" else key)
@@ -211,7 +215,7 @@ def items_list(request: HttpRequest) -> HttpResponse:
     load_failed = False
     short_query = False
     active_conditions: list[str] = []
-    prev_query = next_query = first_query = refresh_query = ""
+    prev_query = next_query = first_query = refresh_query = back = ""
     found_code: str | None = None
     barcode_hit: dict[str, Any] | None = None
 
@@ -255,6 +259,9 @@ def items_list(request: HttpRequest) -> HttpResponse:
             selected_issue = form.cleaned_data.get("issue") or ""
             if selected_issue:
                 items = [item for item in items if issue_matches(item, selected_issue)]
+            selected_status = form.cleaned_data["status"]
+            if selected_status:
+                items = [item for item in items if item.get("status") == selected_status]
             items = _apply_sort(items, form.cleaned_data["sort"])
             total = len(items)
             total_pages = math.ceil(total / limit) if limit else 0
@@ -264,7 +271,7 @@ def items_list(request: HttpRequest) -> HttpResponse:
 
             active_conditions = _active_conditions(
                 query, selected_category_id, category_tree, selected_filters, filter_descriptions, found_code,
-                selected_issue,
+                selected_issue, selected_status,
             )
             # Отсканировали штрихкод и нашёлся ровно этот товар: даём прямые ссылки на него.
             if found_code and len(items) == 1 and str(items[0].get("sku") or "").lower() == found_code.lower():
@@ -273,6 +280,7 @@ def items_list(request: HttpRequest) -> HttpResponse:
             prev_query = _list_query(cleaned, page=page - 1)
             next_query = _list_query(cleaned, page=page + 1)
             first_query = _list_query(cleaned, page=1)
+            back = _list_query(cleaned)
             refresh_query = _list_query(cleaned, page=page, refresh=1)
 
             # Фасеты строим по уже отфильтрованному списку — без опций,
@@ -323,6 +331,7 @@ def items_list(request: HttpRequest) -> HttpResponse:
         "next_query": next_query,
         "first_query": first_query,
         "refresh_query": refresh_query,
+        "back": back,
         "empty_reason": empty_reason,
         "form": form,
         "items": items,
@@ -823,6 +832,7 @@ def quality_dashboard(request: HttpRequest) -> HttpResponse:
         base = {"limit": 100, "page": 1, "sort": "name_asc"}
         for row in summary["rows"]:
             row["link"] = "?" + urlencode({**base, "issue": row["key"]})
+        summary["drafts_link"] = "?" + urlencode({**base, "status": "draft"})
     return _render(
         request,
         "admin/catalog_admin/quality.html",
@@ -834,6 +844,19 @@ def help_page(request: HttpRequest) -> HttpResponse:
     return _render(request, "admin/catalog_admin/help.html", {"active_nav": "help", "title": "Как работать"})
 
 
+def _back_query(data: QueryDict) -> str:
+    """Условия списка, из которого пришли. Разбираем и собираем заново, чтобы в адрес не попало лишнее."""
+    return QueryDict(data.get("back", "")).urlencode()
+
+
+def _back_to_list(back: str) -> HttpResponse:
+    return redirect(f"{reverse('admin:catalog_items')}{'?' if back else ''}{back}")
+
+
+def _count_sku(catalog: dict[str, Any], sku: str) -> int:
+    return sum(1 for item in catalog["items"] if item.get("sku") == sku)
+
+
 def item_details_legacy(request: HttpRequest, sku: str) -> HttpResponse:
     return redirect(f"{reverse('admin:catalog_item_details')}?{urlencode({'sku': sku})}")
 
@@ -843,6 +866,7 @@ def item_details(request: HttpRequest) -> HttpResponse:
     if not sku.strip():
         return redirect("admin:catalog_items")
     item = None
+    same_sku = 0
     descriptions: dict[str, str] = {}
     client = _client()
     try:
@@ -850,6 +874,7 @@ def item_details(request: HttpRequest) -> HttpResponse:
         catalog = _load_catalog(client, "", False)
         item = _with_display_fields([item], catalog["tree"])[0]
         descriptions = catalog["descriptions"]
+        same_sku = _count_sku(catalog, sku)
     except GoAPIError as exc:
         _report_api_error(
             request, exc, "открыть карточку товара", not_found=f"Товара с артикулом «{sku}» нет в каталоге."
@@ -861,6 +886,8 @@ def item_details(request: HttpRequest) -> HttpResponse:
             "item": item,
             "specs": [(descriptions.get(key) or key, value) for key, value in (item or {}).get("display_filters", {}).items()],
             "sku": sku,
+            "single": same_sku == 1,
+            "back": _back_query(request.GET),
             "active_nav": "items",
             "title": "Карточка товара",
         },
@@ -964,20 +991,20 @@ def add_item(request: HttpRequest) -> HttpResponse:
     return _render(request, "admin/catalog_admin/add_item.html", {"active_nav": "add", "title": "Добавить товар", **_form_context(form, catalog)})
 
 
-def _load_for_edit(request: HttpRequest, sku: str) -> tuple[dict[str, Any], dict[str, Any]] | None:
+def _load_for_edit(request: HttpRequest, sku: str, refresh: bool = False) -> tuple[dict[str, Any], dict[str, Any]] | None:
     """Товар и каталог для правки. Если товар нельзя менять безопасно, объясняет почему и возвращает None."""
     client = _client()
     try:
         item = client.get_item_details(sku)
-        catalog = _load_catalog(client, "", False)
+        catalog = _load_catalog(client, "", refresh)
     except GoAPIError as exc:
         _report_api_error(request, exc, "открыть товар", not_found=f"Товара с артикулом «{sku}» нет в каталоге.")
         return None
-    same_sku = sum(1 for other in catalog["items"] if other.get("sku") == sku)
+    same_sku = _count_sku(catalog, sku)
     if same_sku > 1:
-        # Go правит по SKU все совпадения сразу.
+        # Go правит и удаляет по SKU все совпадения сразу.
         messages.error(
-            request, f"Артикул «{sku}» стоит у нескольких товаров ({same_sku}). Правка изменила бы их все, поэтому она закрыта."
+            request, f"Артикул «{sku}» стоит у нескольких товаров ({same_sku}). Действие затронуло бы их все, поэтому оно закрыто."
         )
         return None
     return item, catalog
@@ -1017,3 +1044,46 @@ def edit_item(request: HttpRequest) -> HttpResponse:
 
     context.update(item=item, **_form_context(form, catalog))
     return _render(request, "admin/catalog_admin/edit_item.html", context)
+
+
+@require_POST
+def set_status(request: HttpRequest) -> HttpResponse:
+    """Снимает товар с публикации или возвращает его."""
+    sku, status = request.POST.get("sku", ""), request.POST.get("status")
+    if not sku.strip() or status not in ("published", "archived"):
+        return HttpResponseBadRequest()
+    loaded = _load_for_edit(request, sku, refresh=True)
+    if loaded:
+        name = str(loaded[0].get("name") or sku)
+        try:
+            _client().edit_item(sku, {"status": status})
+        except GoAPIError as exc:
+            _report_api_error(request, exc, "изменить статус", not_found=f"Товара с артикулом «{sku}» нет в каталоге.")
+        else:
+            _log(request, CHANGE, sku, name, {"changed": {"fields": [f"Статус: {STATUSES[status]}"]}})
+            invalidate_catalog_cache()
+            messages.success(request, f"Товар «{name}» {'снят с публикации' if status == 'archived' else 'снова опубликован'}.")
+    return _back_to_list(_back_query(request.POST))
+
+
+@require_http_methods(["GET", "POST"])
+def delete_item(request: HttpRequest) -> HttpResponse:
+    """GET спрашивает подтверждение, POST удаляет. Повторы артикула проверяются по свежему каталогу."""
+    sku, back = request.GET.get("sku", ""), _back_query(request.GET)
+    loaded = _load_for_edit(request, sku, refresh=True) if sku.strip() else None
+    if loaded is None:
+        return _back_to_list(back)
+    item = loaded[0]
+    if request.method == "GET":
+        context = {"item": item, "back": back, "active_nav": "items", "title": "Удалить товар"}
+        return _render(request, "admin/catalog_admin/delete_item.html", context)
+    name = str(item.get("name") or sku)
+    try:
+        _client().delete_item(sku)
+    except GoAPIError as exc:
+        _report_api_error(request, exc, "удалить товар", not_found=f"Товара с артикулом «{sku}» нет в каталоге.")
+    else:
+        _log(request, DELETION, sku, name, {"deleted": {}})
+        invalidate_catalog_cache()
+        messages.success(request, f"Товар «{name}» удалён.")
+    return _back_to_list(back)

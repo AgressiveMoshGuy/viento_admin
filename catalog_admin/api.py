@@ -135,3 +135,6 @@ class GoCatalogApiClient:
 
     def edit_item(self, sku: str, payload: dict[str, Any]) -> dict[str, Any]:
         return self._request("POST", f"/admin/items/edit/{quote(sku, safe='')}", json=payload)
+
+    def delete_item(self, sku: str) -> None:
+        self._request("POST", f"/admin/items/delete/{quote(sku, safe='')}")

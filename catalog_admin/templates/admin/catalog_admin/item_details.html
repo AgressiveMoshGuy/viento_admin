@@ -13,8 +13,14 @@
         ·
       {% endif %}
       {% if item and perms.catalog_admin.change_catalog %}<a href="{% url 'admin:catalog_add_item' %}?copy_from={{ sku|urlencode:'' }}">Создать похожий</a> ·{% endif %}
-      <a href="{% url 'admin:catalog_items' %}">К списку товаров</a>
+      <a href="{% url 'admin:catalog_items' %}?{{ back }}">К списку товаров</a>
     </p>
+    {% if single %}
+      <div class="catalog-card-actions">
+        {% include "admin/catalog_admin/partials/status_button.html" %}
+        {% if perms.catalog_admin.change_catalog %}<a class="catalog-danger-link" href="{% url 'admin:catalog_delete_item' %}?sku={{ sku|urlencode:'' }}&amp;back={{ back|urlencode:'' }}">Удалить</a>{% endif %}
+      </div>
+    {% endif %}
 
     {% if item %}
       <div class="catalog-card-photo">
@@ -24,6 +30,7 @@
         <tr><th>ID</th><td>{{ item.id }}</td></tr>
         <tr><th>Артикул (SKU)</th><td>{{ item.sku }}</td></tr>
         <tr><th>Название</th><td>{{ item.name }}</td></tr>
+        <tr><th>Статус</th><td>{{ item.status|status_label|default:"—" }}</td></tr>
         <tr><th>Описание</th><td>{{ item.description }}</td></tr>
         <tr><th>Категория</th><td>{{ item.category_path }}</td></tr>
         <tr><th>Цвет</th><td>{{ item.color|value_label|default:"—" }}</td></tr>

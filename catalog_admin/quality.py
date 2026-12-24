@@ -1,8 +1,8 @@
 """Проверки полноты карточек для панели качества каталога.
 
-Считаем только то, что видно по данным, которые уже отдаёт Go API. «Без фото» и «черновики»
-здесь нет: в API пока нет ни фото (BACK-008…010), ни статуса товара (BACK-005, BACK-011).
-Когда они появятся, достаточно добавить проверки в CHECKS.
+Считаем только то, что видно по данным, которые уже отдаёт Go API. «Без фото» здесь нет:
+в API пока нет фото (BACK-008…010). Когда они появятся, достаточно добавить проверку в CHECKS.
+Черновики считаем отдельно: черновик может быть заполнен полностью.
 """
 
 from __future__ import annotations
@@ -83,4 +83,5 @@ def summarize(items: list[dict[str, Any]]) -> dict[str, Any]:
                 "percent": round(count * 100 / total) if total else 0,
             }
         )
-    return {"total": total, "complete": complete, "rows": rows}
+    drafts = sum(1 for item in items if item.get("status") == "draft")
+    return {"total": total, "complete": complete, "rows": rows, "drafts": drafts}

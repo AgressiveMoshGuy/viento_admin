@@ -34,6 +34,7 @@ class FakeClient:
         self.fail = fail
         self.calls = {"list": 0, "search": 0, "tree": 0, "descriptions": 0, "add": 0}
         self.edits = []
+        self.deletes = []
 
     def _maybe_fail(self):
         if self.fail:
@@ -71,6 +72,9 @@ class FakeClient:
     def edit_item(self, sku, payload):
         self.edits.append((sku, payload))
         return {}
+
+    def delete_item(self, sku):
+        self.deletes.append(sku)
 
 
 class ListQueryTests(SimpleTestCase):

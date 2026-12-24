@@ -10,8 +10,8 @@ class AnySkuTests(FakeApiTestCase):
                 self.fake.items[0]["sku"] = sku
                 query = quote(sku, safe="")
                 listing = self.client.get("/catalog/?limit=100&page=1&sort=name_asc&refresh=1")
-                for path in ("items/card/?sku=", "items/edit/?sku=", "items/add/?copy_from="):
-                    self.assertContains(listing, f'href="/catalog/{path}{query}"')
+                for path, end in (("items/card/?sku=", "&amp;back="), ("items/edit/?sku=", '"'), ("items/add/?copy_from=", '"')):
+                    self.assertContains(listing, f'href="/catalog/{path}{query}{end}')
                 self.assertEqual(self.client.get(f"/catalog/items/card/?sku={query}").context["item"]["sku"], sku)
                 self.assertIn("form", self.client.get(f"/catalog/items/edit/?sku={query}").context)
 

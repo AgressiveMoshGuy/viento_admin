@@ -1,0 +1,18 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<div class="catalog-page">
+  {% include "admin/catalog_admin/partials/catalog_nav.html" %}
+
+  <div class="catalog-panel">
+    <h1>Удалить товар?</h1>
+    <p><strong>{{ item.name }}</strong><br>Артикул: {{ item.sku }}</p>
+    <p>Восстановить товар будет нельзя. Если он может понадобиться, снимите его с публикации.</p>
+    <form method="post" class="catalog-confirm">
+      {% csrf_token %}
+      <button type="submit" class="catalog-danger-btn">Удалить навсегда</button>
+      <a href="{% url 'admin:catalog_items' %}?{{ back }}">Отмена</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

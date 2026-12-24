@@ -27,9 +27,11 @@
         <h2>Без фото</h2>
         <p class="catalog-quality-card__hint">Появится, когда на сервере будут храниться фото товаров.</p>
       </article>
-      <article class="catalog-quality-card catalog-quality-card--later">
+      <article class="catalog-quality-card{% if not summary.drafts %} catalog-quality-card--ok{% endif %}">
         <h2>Черновики</h2>
-        <p class="catalog-quality-card__hint">Появится, когда у товара будет статус «черновик» или «опубликован».</p>
+        <p class="catalog-quality-card__count">{{ summary.drafts }}<span> из {{ summary.total }}</span></p>
+        <p class="catalog-quality-card__hint">{% if summary.drafts %}Товары ещё не опубликованы.{% else %}Черновиков нет.{% endif %}</p>
+        {% if summary.drafts %}<a class="catalog-quality-card__link" href="{% url 'admin:catalog_items' %}{{ summary.drafts_link }}">Показать товары</a>{% endif %}
       </article>
     </div>
   {% else %}

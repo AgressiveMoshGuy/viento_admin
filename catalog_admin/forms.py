@@ -40,6 +40,7 @@ class ItemSearchForm(forms.Form):
         required=False,
         choices=[("", "")] + [(check.key, check.label) for check in CHECKS],
     )
+    status = forms.ChoiceField(label="Статус", required=False, choices=[("", "Любой"), *STATUSES.items()])
     filter_key = forms.CharField(label="Ключ фильтра", required=False)
     filter_value = forms.CharField(label="Значение фильтра", required=False)
     filter_min = forms.FloatField(label="Минимум фильтра", required=False)
