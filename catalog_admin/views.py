@@ -15,10 +15,11 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 
 from .api import GoAPIError, GoCatalogApiClient
+from .errors import field_error
 from .form_tabs import build_tabs
 from .quality import issue_label, issue_matches, summarize
 from .specs import infer_schema
-from .forms import AddItemForm, EditItemForm, ItemSearchForm
+from .forms import ItemForm, ItemSearchForm, item_initial
 
 # Сводим дублирующие ключи расхода воздуха в один фильтр.
 FILTER_KEY_ALIASES: dict[str, str] = {
@@ -842,32 +843,59 @@ def item_details(request: HttpRequest) -> HttpResponse:
     )
 
 
-def _specs_context() -> dict[str, Any]:
-    """Данные для редактора характеристик. Если каталог не загрузился, редактора просто нет,
-    а поле со свойствами остаётся обычным текстовым."""
+def _category_choices(tree: list[dict[str, Any]], path: str = "") -> list[tuple[int, str]]:
+    """Все категории с полным путём: «Вентиляторы / Бытовые вентиляторы»."""
+    result = []
+    for node in tree:
+        label = path + str(node.get("name") or node["id"]).strip()
+        result.append((node["id"], label))
+        result += _category_choices(node.get("children") or [], label + " / ")
+    return sorted(result, key=lambda choice: choice[1].lower()) if not path else result
+
+
+def _form_catalog(request: HttpRequest) -> dict[str, Any]:
+    """Каталог для выбора категории и редактора характеристик. Если не загрузился, объясняет почему."""
     try:
-        snapshot = _load_catalog(_client(), "", False)
+        return _load_catalog(_client(), "", False)
     except GoAPIError as exc:
-        logger.warning("Go API: не удалось подготовить редактор характеристик: %s", exc)
-        return {}
-    return {"specs_schema": infer_schema(snapshot["items"], snapshot["descriptions"])}
+        _report_api_error(request, exc, "загрузить категории")
+        return {"items": [], "tree": [], "descriptions": {}}
 
 
-_COPY_FIELDS = ("name", "category_id", "description", "color", "weight", "height", "width", "length", "price")
+def _report_save_error(request: HttpRequest, form: ItemForm, exc: GoAPIError, action: str, not_found: "str | None" = None) -> None:
+    """Ошибку показывает у поля, если сервер его назвал, иначе полосой сверху."""
+    found = field_error(exc.failure)
+    if found and found[0] in form.fields:
+        logger.warning("Go API: не удалось %s: %s", action, exc)
+        form.add_error(*found)
+    else:
+        _report_api_error(request, exc, action, not_found)
+
+
+def _form_choices(catalog: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "categories": _category_choices(catalog["tree"]),
+        "used_skus": {item["sku"] for item in catalog["items"] if item.get("sku")},
+    }
+
+
+def _form_context(form: ItemForm, catalog: dict[str, Any]) -> dict[str, Any]:
+    schema = infer_schema(catalog["items"], catalog["descriptions"])
+    return {"form": form, "tabs": build_tabs(form), "specs_schema": schema}
+
+
+_COPY_FIELDS = ("name", "category_id", "description", "color", "weight", "height", "width", "length", "price", "filters")
 
 
 def _copy_initial(source: dict[str, Any]) -> dict[str, Any]:
-    """Данные для формы «создать похожий». SKU не копируем: у нового товара он должен быть другим."""
-    initial = {key: source[key] for key in _COPY_FIELDS if source.get(key) not in (None, "")}
-    filters = _item_filters(source)
-    if filters:
-        initial["filters"] = json.dumps(filters, ensure_ascii=False, indent=2)
-    return initial
+    """Данные для формы «создать похожий». SKU, адрес страницы и SEO не копируем: у нового товара они свои."""
+    initial = item_initial({key: source.get(key) for key in _COPY_FIELDS})
+    return {key: value for key, value in initial.items() if value != ""}
 
 
 def add_item(request: HttpRequest) -> HttpResponse:
     initial: dict[str, Any] = {}
-    copy_sku = request.GET.get("copy_from", "").strip() if request.method == "GET" else ""
+    copy_sku = request.GET.get("copy_from", "") if request.method == "GET" else ""
     if copy_sku:
         try:
             source = _client().get_item_details(copy_sku)
@@ -881,45 +909,42 @@ def add_item(request: HttpRequest) -> HttpResponse:
                 messages.info(
                     request,
                     f"Форма заполнена по товару «{source.get('name') or copy_sku}». "
-                    f"Впишите новый SKU: он должен отличаться от «{copy_sku}».",
+                    f"Впишите новый артикул: он должен отличаться от «{copy_sku}».",
                 )
             else:
                 messages.warning(request, f"Данных товара «{copy_sku}» получить не удалось. Заполните форму вручную.")
-    form = AddItemForm(request.POST or None, initial=initial)
+
+    catalog = _form_catalog(request)
+    form = ItemForm(request.POST or None, **_form_choices(catalog), initial=initial)
     if request.method == "POST" and form.is_valid():
-        payload = form.cleaned_data
         try:
-            _client().add_item(payload)
+            _client().add_item(form.payload())
             invalidate_catalog_cache()
-            messages.success(request, f"Товар «{payload['name']}» создан.")
+            messages.success(request, f"Товар «{form.cleaned_data['name']}» создан.")
             return redirect("admin:catalog_items")
         except GoAPIError as exc:
-            _report_api_error(request, exc, "создать товар")
+            _report_save_error(request, form, exc, "создать товар")
 
-    return render(
-        request,
-        "admin/catalog_admin/add_item.html",
-        {"form": form, "tabs": build_tabs(form), "active_nav": "add", **_specs_context()},
-    )
+    return render(request, "admin/catalog_admin/add_item.html", {"active_nav": "add", **_form_context(form, catalog)})
 
 
-def _load_item_for_edit(request: HttpRequest, sku: str) -> dict[str, Any] | None:
-    """Товар для правки. Если его нельзя менять безопасно, объясняет почему и возвращает None."""
+def _load_for_edit(request: HttpRequest, sku: str) -> tuple[dict[str, Any], dict[str, Any]] | None:
+    """Товар и каталог для правки. Если товар нельзя менять безопасно, объясняет почему и возвращает None."""
     client = _client()
     try:
         item = client.get_item_details(sku)
-        catalog = _load_catalog(client, "", False)["items"]
+        catalog = _load_catalog(client, "", False)
     except GoAPIError as exc:
         _report_api_error(request, exc, "открыть товар", not_found=f"Товара с артикулом «{sku}» нет в каталоге.")
         return None
-    same_sku = sum(1 for other in catalog if other.get("sku") == sku)
+    same_sku = sum(1 for other in catalog["items"] if other.get("sku") == sku)
     if same_sku > 1:
         # Go правит по SKU все совпадения сразу.
         messages.error(
             request, f"Артикул «{sku}» стоит у нескольких товаров ({same_sku}). Правка изменила бы их все, поэтому она закрыта."
         )
         return None
-    return item
+    return item, catalog
 
 
 def edit_item(request: HttpRequest) -> HttpResponse:
@@ -929,31 +954,26 @@ def edit_item(request: HttpRequest) -> HttpResponse:
         return redirect("admin:catalog_items")
 
     context: dict[str, Any] = {"sku": sku, "active_nav": "items"}
-    item = _load_item_for_edit(request, sku)
-    if item is None:
+    loaded = _load_for_edit(request, sku)
+    if loaded is None:
         return render(request, "admin/catalog_admin/edit_item.html", context)
 
-    # Go заменяет свойства целиком, поэтому начинаем с того, что у товара уже есть.
-    filters = _item_filters(item)
-    initial = {"filters": json.dumps(filters, ensure_ascii=False, indent=2)} if filters else {}
-    form = EditItemForm(request.POST or None, initial=initial)
+    item, catalog = loaded
+    form = ItemForm(request.POST or None, **_form_choices(catalog), item=item)
     if request.method == "POST" and form.is_valid():
-        payload = {key: value for key, value in form.cleaned_data.items() if value not in ("", None, {})}
-        payload.pop("filters", None)
-        if form.cleaned_data["filters"] != filters:
-            payload["filters"] = form.cleaned_data["filters"]
+        payload = form.payload()
         if not payload:
-            messages.warning(request, "Нужно изменить хотя бы одно поле.")
-        else:
-            try:
-                _client().edit_item(sku, payload)
-                invalidate_catalog_cache()
-                messages.success(request, f"Товар «{payload.get('name') or item.get('name') or sku}» обновлён.")
-                return redirect("admin:catalog_items")
-            except GoAPIError as exc:
-                _report_api_error(
-                    request, exc, "сохранить изменения", not_found=f"Товара с артикулом «{sku}» нет в каталоге."
-                )
+            messages.info(request, "Вы ничего не изменили.")
+            return redirect("admin:catalog_items")
+        try:
+            _client().edit_item(sku, payload)
+            invalidate_catalog_cache()
+            messages.success(request, f"Товар «{form.cleaned_data['name']}» обновлён.")
+            return redirect("admin:catalog_items")
+        except GoAPIError as exc:
+            _report_save_error(
+                request, form, exc, "сохранить изменения", not_found=f"Товара с артикулом «{sku}» нет в каталоге."
+            )
 
-    context.update(item=item, form=form, tabs=build_tabs(form), **_specs_context())
+    context.update(item=item, **_form_context(form, catalog))
     return render(request, "admin/catalog_admin/edit_item.html", context)

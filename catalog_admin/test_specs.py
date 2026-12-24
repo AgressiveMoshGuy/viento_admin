@@ -4,7 +4,7 @@ from unittest.mock import patch
 from django.test import SimpleTestCase
 
 from .specs import infer_schema
-from .test_item_form import FakeApiTestCase
+from .test_item_form import NEW, FakeApiTestCase
 
 
 def schema_by_key(items, descriptions=None):
@@ -92,7 +92,7 @@ class SpecsEditorPageTests(FakeApiTestCase):
         with patch.object(self.fake, "add_item", wraps=self.fake.add_item) as add:
             response = self.client.post(
                 "/catalog/items/add/",
-                {"name": "Новый", "category_id": 1, "price": 100, "filters": payload},
+                {**NEW, "filters": payload},
             )
         self.assertEqual(response.status_code, 302)
         self.assertEqual(add.call_args[0][0]["filters"], {"diameter": 125, "timer": False})

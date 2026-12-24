@@ -29,7 +29,7 @@
         <tr><th>Цвет</th><td>{{ item.color }}</td></tr>
         <tr><th>Вес</th><td>{{ item.weight }}</td></tr>
         <tr><th>Габариты</th><td>{{ item.height }} x {{ item.width }} x {{ item.length }}</td></tr>
-        <tr><th>Цена</th><td>{{ item.price }}</td></tr>
+        <tr><th>Цена</th><td>{{ item.price|rubles }}</td></tr>
         <tr><th>Свойства</th><td><pre class="catalog-filters-json">{{ item.filters|pretty_json }}</pre></td></tr>
       </table>
     {% else %}

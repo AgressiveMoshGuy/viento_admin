@@ -1361,3 +1361,17 @@
 
 .catalog-quality-card--later { background: #f7f8fa; border-style: dashed; }
 .catalog-quality-card--later h2 { color: #5c6470; }
+
+.catalog-field input.catalog-category-search {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 6px;
+  padding: 8px 10px;
+  border: 1px solid #c9d0d8;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.catalog-field select[size] {
+  height: auto !important;
+}

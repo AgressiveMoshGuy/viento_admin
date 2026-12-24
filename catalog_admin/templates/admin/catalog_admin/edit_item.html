@@ -7,7 +7,7 @@
   <div class="catalog-panel catalog-form-panel">
     <h1>Редактировать товар: {{ item.name|default:sku }}</h1>
     <p class="catalog-lead">
-      {% if form %}Артикул: {{ sku }}. Заполните только то, что нужно изменить. Пустые поля останутся как были.
+      {% if form %}Артикул: {{ sku }}. В форме текущие значения: измените нужные и нажмите «Сохранить».
       {% else %}<a href="{% url 'admin:catalog_items' %}">К списку товаров</a>{% endif %}
     </p>
 
