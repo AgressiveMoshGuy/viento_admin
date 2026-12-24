@@ -41,8 +41,9 @@ docker compose exec admin python manage.py createsuperuser   # один раз
 - `GO_API_BASE_URL` (по умолчанию `http://localhost:8080/api`)
 - `GO_API_USERNAME`, `GO_API_PASSWORD` (логин и пароль API: админка сама получает и обновляет ключ)
 - `GO_API_TOKEN` (готовый ключ для локального запуска, если логин и пароль не заданы; живёт сутки)
-- `DJANGO_SECRET_KEY`
-- `DJANGO_DEBUG`
+- `DJANGO_SECRET_KEY` (без отладки обязателен: без него или с ключом из примера админка не запускается)
+- `DJANGO_DEBUG` (по умолчанию выключена; `make` и `docker-compose.yaml` включают её для локального запуска)
+- `DJANGO_SECURE_SSL_REDIRECT`, `DJANGO_SESSION_COOKIE_SECURE`, `DJANGO_CSRF_COOKIE_SECURE` (без отладки включены; ставьте `0`, если админка открывается по `http`, иначе войти не получится)
 - `DJANGO_ALLOWED_HOSTS` (по умолчанию `localhost,127.0.0.1`)
 - `DJANGO_CSRF_TRUSTED_ORIGINS` (по умолчанию `http://localhost:8001,http://127.0.0.1:8001`)
 
@@ -51,6 +52,20 @@ docker compose exec admin python manage.py createsuperuser   # один раз
 ```bash
 GO_API_BASE_URL=http://localhost:8080/api GO_API_TOKEN=your_token make run
 ```
+
+## Запуск на сервере
+
+Образ запускает gunicorn от пользователя `app`, стили отдаёт сам. Нужны `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`,
+`DJANGO_CSRF_TRUSTED_ORIGINS`, `GO_API_BASE_URL`, `GO_API_USERNAME` и `GO_API_PASSWORD`.
+
+Раньше контейнер работал от root, и файлы в томе принадлежат ему. При первом обновлении один раз отдайте их новому пользователю:
+
+```bash
+docker compose run --rm --user root admin chown -R app /data
+```
+
+Процесс gunicorn один, потоков восемь. Если понадобится больше процессов, сначала вынесите кеш из памяти:
+в нём каталог и счётчик неудачных входов.
 
 ## Первый вход
 
