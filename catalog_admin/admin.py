@@ -18,14 +18,12 @@ def _get_urls():
             admin.site.admin_view(lambda request: redirect("admin:catalog_items", permanent=False)),
             name="catalog_items_legacy",
         ),
-        # add/edit до <sku>, иначе «add»/«edit» перехватятся как sku
+        # Артикул передаётся в ?sku=, поэтому в нём могут быть «/» и любые другие символы
         path("catalog/items/add/", admin.site.admin_view(views.add_item), name="catalog_add_item"),
         path("catalog/items/edit/", admin.site.admin_view(views.edit_item), name="catalog_edit_item"),
-        path(
-            "catalog/items/<str:sku>/",
-            admin.site.admin_view(views.item_details),
-            name="catalog_item_details",
-        ),
+        path("catalog/items/card/", admin.site.admin_view(views.item_details), name="catalog_item_details"),
+        # Старый адрес карточки
+        path("catalog/items/<str:sku>/", admin.site.admin_view(views.item_details_legacy)),
         path(
             "catalog/filters/suggest/",
             admin.site.admin_view(views.suggest_filter),

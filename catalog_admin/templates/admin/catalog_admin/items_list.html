@@ -23,7 +23,7 @@
       <div class="catalog-hit">
         <strong>Найден по штрихкоду:</strong> {{ barcode_hit.name }}
         <span class="catalog-hit__code">{{ barcode_hit.sku }}</span>
-        <a href="{% url 'admin:catalog_item_details' barcode_hit.sku %}">Открыть карточку</a>
+        <a href="{% url 'admin:catalog_item_details' %}?sku={{ barcode_hit.sku|urlencode:'' }}">Открыть карточку</a>
         · <a href="{% url 'admin:catalog_edit_item' %}?sku={{ barcode_hit.sku|urlencode:'' }}">Редактировать</a>
       </div>
     {% endif %}

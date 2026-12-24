@@ -12,6 +12,7 @@ from django.contrib import messages
 from django.core.cache import cache
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
+from django.urls import reverse
 
 from .api import GoAPIError, GoCatalogApiClient
 from .form_tabs import build_tabs
@@ -819,7 +820,14 @@ def help_page(request: HttpRequest) -> HttpResponse:
     return render(request, "admin/catalog_admin/help.html", {"active_nav": "help"})
 
 
-def item_details(request: HttpRequest, sku: str) -> HttpResponse:
+def item_details_legacy(request: HttpRequest, sku: str) -> HttpResponse:
+    return redirect(f"{reverse('admin:catalog_item_details')}?{urlencode({'sku': sku})}")
+
+
+def item_details(request: HttpRequest) -> HttpResponse:
+    sku = request.GET.get("sku", "")
+    if not sku.strip():
+        return redirect("admin:catalog_items")
     item = None
     try:
         item = _client().get_item_details(sku)

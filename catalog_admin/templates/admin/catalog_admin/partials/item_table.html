@@ -43,7 +43,7 @@
           <td data-col-id="sku" data-label="SKU">
             {% if item.sku %}
               <div class="catalog-cell-resizable">
-                <a href="{% url 'admin:catalog_item_details' item.sku %}">{{ item.sku }}</a>
+                <a href="{% url 'admin:catalog_item_details' %}?sku={{ item.sku|urlencode:'' }}">{{ item.sku }}</a>
               </div>
             {% else %}
               <div class="catalog-cell-resizable">—</div>
@@ -62,8 +62,8 @@
             <div class="catalog-cell-resizable catalog-row-actions">
               {% if item.sku %}
                 <a href="{% url 'admin:catalog_edit_item' %}?sku={{ item.sku|urlencode:'' }}">Редактировать</a>
-                <a href="{% url 'admin:catalog_item_details' item.sku %}">Карточка</a>
-                <a href="{% url 'admin:catalog_add_item' %}?copy_from={{ item.sku|urlencode }}">Создать похожий</a>
+                <a href="{% url 'admin:catalog_item_details' %}?sku={{ item.sku|urlencode:'' }}">Карточка</a>
+                <a href="{% url 'admin:catalog_add_item' %}?copy_from={{ item.sku|urlencode:'' }}">Создать похожий</a>
               {% endif %}
             </div>
           </td>

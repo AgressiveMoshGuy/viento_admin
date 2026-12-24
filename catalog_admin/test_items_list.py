@@ -123,7 +123,7 @@ class BarcodeSearchTests(TestCase):
         self.assertContains(response, "Найдено товаров: <strong>1</strong>")
         self.assertContains(response, "Штрихкод: 4627117128753")
         self.assertContains(response, "Найден по штрихкоду:")
-        self.assertContains(response, "/catalog/items/4627117128753/")
+        self.assertContains(response, "/catalog/items/card/?sku=4627117128753")
         self.assertContains(response, "/catalog/items/edit/?sku=4627117128753")
         self.assertEqual(self.fake.calls["search"], 0)
 
