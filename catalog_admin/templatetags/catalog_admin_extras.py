@@ -1,6 +1,6 @@
 from django import template
 
-from ..labels import value_label
+from ..labels import STATUSES, value_label
 
 
 register = template.Library()
@@ -22,3 +22,8 @@ def rubles(kopecks):
     whole, rest = divmod(kopecks, 100)
     text = f"{whole:,}".replace(",", "\u00a0")
     return f"{text},{rest:02d}\u00a0₽" if rest else f"{text}\u00a0₽"
+
+
+@register.filter
+def status_label(status):
+    return STATUSES.get(status, status)

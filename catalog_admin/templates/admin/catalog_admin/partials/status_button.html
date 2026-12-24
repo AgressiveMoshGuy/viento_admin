@@ -1,0 +1,8 @@
+{% if perms.catalog_admin.change_catalog and item.status == "published" or perms.catalog_admin.change_catalog and item.status == "archived" %}
+<form method="post" action="{% url 'admin:catalog_set_status' %}" class="catalog-inline-form">
+  {% csrf_token %}
+  <input type="hidden" name="sku" value="{{ item.sku }}">
+  <input type="hidden" name="back" value="{{ back }}">
+  <button type="submit" name="status" value="{% if item.status == 'archived' %}published{% else %}archived{% endif %}" class="catalog-link-btn">{% if item.status == "archived" %}Вернуть в публикацию{% else %}Снять с публикации{% endif %}</button>
+</form>
+{% endif %}

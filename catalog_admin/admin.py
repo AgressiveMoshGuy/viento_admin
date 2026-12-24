@@ -37,6 +37,8 @@ def _get_urls():
         # Артикул передаётся в ?sku=, поэтому в нём могут быть «/» и любые другие символы
         path("catalog/items/add/", _page(views.add_item, CHANGE), name="catalog_add_item"),
         path("catalog/items/edit/", _page(views.edit_item, CHANGE), name="catalog_edit_item"),
+        path("catalog/items/status/", _page(views.set_status, CHANGE), name="catalog_set_status"),
+        path("catalog/items/delete/", _page(views.delete_item, CHANGE), name="catalog_delete_item"),
         path("catalog/items/card/", _page(views.item_details, VIEW, CHANGE), name="catalog_item_details"),
         # Старый адрес карточки
         path("catalog/items/<str:sku>/", _page(views.item_details_legacy, VIEW, CHANGE)),
