@@ -18,6 +18,8 @@ services:
       # Go API, запущенный на этом же компьютере (docker compose в viento-main)
       GO_API_BASE_URL: ${GO_API_BASE_URL:-http://host.docker.internal:8080/api}
       GO_API_TOKEN: ${GO_API_TOKEN:-}
+      GO_API_USERNAME: ${GO_API_USERNAME:-}
+      GO_API_PASSWORD: ${GO_API_PASSWORD:-}
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-dev-only-secret-key}
     extra_hosts:
       - "host.docker.internal:host-gateway" # на Linux нужно, на Mac и Windows уже есть

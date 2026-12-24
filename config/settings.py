@@ -107,3 +107,5 @@ CSRF_COOKIE_SAMESITE = "Lax"
 
 GO_API_BASE_URL = os.getenv("GO_API_BASE_URL", "http://localhost:8080/api").rstrip("/")
 GO_API_TOKEN = os.getenv("GO_API_TOKEN", "")
+GO_API_USERNAME = os.getenv("GO_API_USERNAME", "")
+GO_API_PASSWORD = os.getenv("GO_API_PASSWORD", "")
