@@ -1,8 +1,8 @@
 """Разбивка формы товара по вкладкам.
 
 Одна и та же раскладка нужна и для создания, и для правки товара, поэтому она живёт здесь,
-а не в шаблонах. Вкладки «Фото» и «SEO» пока без полей: в Go API для них ничего нет
-(BACK-008, BACK-005), и на вкладке честно написано, что это появится позже.
+а не в шаблонах. Вкладка «Фото» пока без полей: в Go API для них ничего нет (BACK-008),
+и на вкладке честно написано, что это появится позже.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ TABS: tuple[tuple[str, str, tuple[str, ...], str], ...] = (
     (
         "main",
         "Основное",
-        ("name", "sku", "category_id", "price", "description"),
+        ("name", "sku", "category_id", "price", "status", "description"),
         "",
     ),
     (
@@ -32,12 +32,12 @@ TABS: tuple[tuple[str, str, tuple[str, ...], str], ...] = (
     (
         "seo",
         "SEO",
-        (),
-        "Адрес страницы, заголовок и описание для поисковиков появятся позже. Сейчас их заполнить нельзя.",
+        ("slug", "seo_title", "seo_description"),
+        "",
     ),
 )
 
-FULL_WIDTH_FIELDS = frozenset({"description", "filters"})
+FULL_WIDTH_FIELDS = frozenset({"category_id", "description", "filters", "seo_title", "seo_description"})
 
 
 def build_tabs(form: Any) -> list[dict[str, Any]]:

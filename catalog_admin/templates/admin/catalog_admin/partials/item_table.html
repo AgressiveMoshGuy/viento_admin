@@ -51,7 +51,7 @@
           </td>
           <td data-col-id="name" data-label="Название"><div class="catalog-cell-resizable">{{ item.name }}</div></td>
           <td data-col-id="category_id" data-label="Категория ID"><div class="catalog-cell-resizable">{{ item.category_id }}</div></td>
-          <td data-col-id="price" data-label="Цена"><div class="catalog-cell-resizable">{{ item.price }}</div></td>
+          <td data-col-id="price" data-label="Цена"><div class="catalog-cell-resizable">{{ item.price|rubles }}</div></td>
           {% for column in display_filter_columns %}
             <td data-col-id="filter_{{ forloop.counter0 }}" data-label="{{ column.label }}">
               <div class="catalog-cell-resizable">{{ item_filters|get_item:column.key|default:"—" }}</div>

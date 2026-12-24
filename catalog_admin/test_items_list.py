@@ -247,7 +247,7 @@ class ItemsListPageTests(TestCase):
         self.get("?limit=100&page=1&sort=name_asc")
         response = self.client.post(
             "/catalog/items/add/",
-            {"name": "Новый", "category_id": 1, "price": 100},
+            {"name": "Новый", "category_id": 1, "price": "1", "status": "published"},
         )
         self.assertEqual(response.status_code, 302)
         self.assertEqual(self.fake.calls["add"], 1)

@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 
 KIND_CONNECTION = "connection"  # сервер недоступен
@@ -20,13 +21,21 @@ KIND_HTTP = "http"  # сервер ответил кодом 400 и выше
 _DETAIL_HINTS = (
     ("duplicate key", "Товар с таким артикулом (SKU) уже есть."),
     ("unique constraint", "Товар с таким артикулом (SKU) уже есть."),
-    ("foreign key", "Такой категории нет. Проверьте ID категории."),
-    ("category ", "Такой категории нет. Проверьте ID категории."),
+    ("foreign key", "Такой категории нет."),
     ("cannot unmarshal", "В одном из полей значение не того типа, например текст вместо числа."),
     ("invalid input syntax for type json", "Свойства записаны неверно. Нужен объект в фигурных скобках."),
     ("invalid character", "Свойства записаны неверно. Проверьте кавычки, запятые и скобки."),
     ("unexpected end of json", "Данные пришли не полностью. Отправьте форму ещё раз."),
 )
+
+# Ошибки, про которые известно, в каком они поле формы.
+_FIELD_HINTS = (
+    ("slug already exists", "slug", "Такой адрес страницы уже есть у другого товара."),
+    ("item already exists", "sku", "Товар с таким артикулом (SKU) уже есть."),
+    ("category ", "category_id", "Такой категории нет."),
+    ("unknown filters", "filters", "Одной из характеристик нет в справочнике каталога."),
+)
+_VALIDATION = re.compile(r"Field validation for '(\w+)'")
 
 _BY_STATUS = {
     400: "Сервер не принял данные. Проверьте, что поля заполнены правильно.",
@@ -72,6 +81,20 @@ def reason(failure: ApiFailure, not_found: str | None = None) -> str:
     if status is not None and status >= 500:
         return _SERVER_ERROR
     return _UNKNOWN
+
+
+def field_error(failure: ApiFailure) -> tuple[str, str] | None:
+    """Поле формы и текст ошибки, если сервер назвал поле. Иначе None."""
+    if failure.status not in (400, 409, 422):
+        return None
+    detail = failure.detail or ""
+    for needle, field, text in _FIELD_HINTS:
+        if needle in detail:
+            return field, text
+    match = _VALIDATION.search(detail)
+    if match:
+        return re.sub(r"(?<!^)(?=[A-Z])", "_", match[1]).lower(), "Сервер не принял это значение."
+    return None
 
 
 def explain(action: str, failure: ApiFailure, not_found: str | None = None) -> str:
