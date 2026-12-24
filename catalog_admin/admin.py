@@ -24,16 +24,6 @@ def _get_urls():
         path("catalog/items/card/", admin.site.admin_view(views.item_details), name="catalog_item_details"),
         # Старый адрес карточки
         path("catalog/items/<str:sku>/", admin.site.admin_view(views.item_details_legacy)),
-        path(
-            "catalog/filters/suggest/",
-            admin.site.admin_view(views.suggest_filter),
-            name="suggest_filter",
-        ),
-        path(
-            "catalog/filters/suggestions/",
-            admin.site.admin_view(views.filter_suggestions),
-            name="filter_suggestions",
-        ),
         # Шпаргалка для менеджера
         path("catalog/help/", admin.site.admin_view(views.help_page), name="catalog_help"),
         path("catalog/quality/", admin.site.admin_view(views.quality_dashboard), name="catalog_quality"),

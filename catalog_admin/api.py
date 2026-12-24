@@ -124,23 +124,3 @@ class GoCatalogApiClient:
 
     def edit_item(self, sku: str, payload: dict[str, Any]) -> dict[str, Any]:
         return self._request("POST", f"/admin/items/edit/{quote(sku, safe='')}", json=payload)
-
-    def suggest_filter(self, payload: dict[str, Any]) -> dict[str, Any]:
-        return self._request("POST", "/admin/filters", json=payload)
-
-    def get_filter_suggestions(
-        self, status: str | None = None, category: str | None = None
-    ) -> dict[str, Any]:
-        params: dict[str, str] = {}
-        if status:
-            params["status"] = status
-        if category:
-            params["category"] = category
-        return self._request("GET", "/admin/filter-suggestions", params=params)
-
-    def review_filter_suggestion(self, suggestion_id: int, status: str) -> dict[str, Any]:
-        return self._request(
-            "POST",
-            f"/admin/filter-suggestions/{suggestion_id}",
-            json={"status": status},
-        )
