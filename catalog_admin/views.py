@@ -9,6 +9,8 @@ from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib import admin, messages
+from django.contrib.admin.models import ADDITION, CHANGE, LogEntry
+from django.contrib.contenttypes.models import ContentType
 from django.core.cache import cache
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
@@ -18,6 +20,7 @@ from .api import GoAPIError, GoCatalogApiClient
 from .errors import field_error
 from .form_tabs import build_tabs
 from .labels import value_label
+from .models import Item
 from .quality import issue_label, issue_matches, summarize
 from .specs import infer_schema
 from .forms import ItemForm, ItemSearchForm, item_initial
@@ -914,6 +917,17 @@ def _copy_initial(source: dict[str, Any]) -> dict[str, Any]:
     return {key: value for key, value in initial.items() if value != ""}
 
 
+def _log(request: HttpRequest, action: int, sku: str, name: str, change: dict[str, Any]) -> None:
+    LogEntry.objects.create(
+        user_id=request.user.pk,
+        content_type=ContentType.objects.get_for_model(Item),
+        object_id=sku,
+        object_repr=name[:200],
+        action_flag=action,
+        change_message=json.dumps([change], ensure_ascii=False),
+    )
+
+
 def add_item(request: HttpRequest) -> HttpResponse:
     initial: dict[str, Any] = {}
     copy_sku = request.GET.get("copy_from", "") if request.method == "GET" else ""
@@ -940,6 +954,7 @@ def add_item(request: HttpRequest) -> HttpResponse:
     if request.method == "POST" and form.is_valid():
         try:
             _client().add_item(form.payload())
+            _log(request, ADDITION, form.cleaned_data["sku"], form.cleaned_data["name"], {"added": {}})
             invalidate_catalog_cache()
             messages.success(request, f"Товар «{form.cleaned_data['name']}» создан.")
             return redirect("admin:catalog_items")
@@ -988,6 +1003,10 @@ def edit_item(request: HttpRequest) -> HttpResponse:
             return redirect("admin:catalog_items")
         try:
             _client().edit_item(sku, payload)
+            fields = [str(form.fields[name].label) for name in payload]
+            if "sku" in payload:
+                fields.append(f"новый артикул {payload['sku']}")
+            _log(request, CHANGE, sku, form.cleaned_data["name"], {"changed": {"fields": fields}})
             invalidate_catalog_cache()
             messages.success(request, f"Товар «{form.cleaned_data['name']}» обновлён.")
             return redirect("admin:catalog_items")

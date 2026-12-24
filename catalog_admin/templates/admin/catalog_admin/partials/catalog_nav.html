@@ -1,6 +1,6 @@
 <nav class="catalog-nav" aria-label="Разделы каталога">
   <a class="catalog-nav__link{% if active_nav == 'items' %} catalog-nav__link--active{% endif %}" href="{% url 'admin:catalog_items' %}">Список товаров</a>
-  <a class="catalog-nav__link{% if active_nav == 'add' %} catalog-nav__link--active{% endif %}" href="{% url 'admin:catalog_add_item' %}">Добавить товар</a>
+{% if perms.catalog_admin.change_catalog %}  <a class="catalog-nav__link{% if active_nav == 'add' %} catalog-nav__link--active{% endif %}" href="{% url 'admin:catalog_add_item' %}">Добавить товар</a>{% endif %}
   <a class="catalog-nav__link{% if active_nav == 'quality' %} catalog-nav__link--active{% endif %}" href="{% url 'admin:catalog_quality' %}">Качество каталога</a>
   <a class="catalog-nav__link{% if active_nav == 'help' %} catalog-nav__link--active{% endif %}" href="{% url 'admin:catalog_help' %}">Как работать</a>
 </nav>

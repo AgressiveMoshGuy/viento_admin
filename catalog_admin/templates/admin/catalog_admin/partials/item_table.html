@@ -54,9 +54,9 @@
           <td data-col-id="actions" data-label="">
             <div class="catalog-row-actions">
               {% if item.sku %}
-                <a href="{% url 'admin:catalog_edit_item' %}?sku={{ item.sku|urlencode:'' }}">Редактировать</a>
+                {% if perms.catalog_admin.change_catalog %}<a href="{% url 'admin:catalog_edit_item' %}?sku={{ item.sku|urlencode:'' }}">Редактировать</a>{% endif %}
                 <a href="{% url 'admin:catalog_item_details' %}?sku={{ item.sku|urlencode:'' }}">Карточка</a>
-                <a href="{% url 'admin:catalog_add_item' %}?copy_from={{ item.sku|urlencode:'' }}">Создать похожий</a>
+                {% if perms.catalog_admin.change_catalog %}<a href="{% url 'admin:catalog_add_item' %}?copy_from={{ item.sku|urlencode:'' }}">Создать похожий</a>{% endif %}
               {% endif %}
             </div>
           </td>
@@ -81,7 +81,7 @@
       <p>Уберите часть условий над списком или <a href="{% url 'admin:catalog_items' %}">сбросьте всё</a>.</p>
     {% else %}
       <strong>В каталоге пока нет товаров.</strong>
-      <p><a href="{% url 'admin:catalog_add_item' %}">Добавить первый товар</a></p>
+      {% if perms.catalog_admin.change_catalog %}<p><a href="{% url 'admin:catalog_add_item' %}">Добавить первый товар</a></p>{% endif %}
     {% endif %}
   </div>
 {% endif %}

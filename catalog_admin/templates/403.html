@@ -1,0 +1,10 @@
+{% extends "admin/base_site.html" %}
+
+{% block title %}Нет прав | Каталог Viento{% endblock %}
+
+{% block content %}
+<div class="catalog-page">
+  <h1>Нет прав</h1>
+  <p class="catalog-lead">Для этого действия нужно другое право. Попросите администратора выдать его. <a href="{% url 'admin:index' %}">На главную</a></p>
+</div>
+{% endblock %}
