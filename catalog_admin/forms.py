@@ -76,7 +76,7 @@ class AddItemForm(forms.Form):
     height = forms.IntegerField(label="Высота", required=False)
     width = forms.IntegerField(label="Ширина", required=False)
     length = forms.IntegerField(label="Длина", required=False)
-    price = forms.IntegerField(label="Цена (копейки)", min_value=0)
+    price = forms.IntegerField(label="Цена (копейки)", min_value=1)
 
 
 class EditItemForm(forms.Form):
@@ -99,7 +99,7 @@ class EditItemForm(forms.Form):
     height = forms.IntegerField(label="Высота", required=False)
     width = forms.IntegerField(label="Ширина", required=False)
     length = forms.IntegerField(label="Длина", required=False)
-    price = forms.IntegerField(label="Цена (копейки)", min_value=0, required=False)
+    price = forms.IntegerField(label="Цена (копейки)", min_value=1, required=False)
 
 
 class SuggestFilterForm(forms.Form):
