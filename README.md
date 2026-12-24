@@ -12,7 +12,7 @@
 ## Быстрый старт
 
 ```bash
-cd django_admin_api
+cd viento_admin
 make run
 ```
 
@@ -53,6 +53,20 @@ docker compose exec admin python manage.py createsuperuser   # один раз
 GO_API_BASE_URL=http://localhost:8080/api GO_API_TOKEN=your_token make run
 ```
 
+## Проверки
+
+```bash
+make test       # только тесты
+make check      # тесты, manage.py check, миграции и линтер
+```
+
+Тест контракта сверяет запросы админки с `catalog_admin/api_contract.json`. Это выдержка из `openapi.yaml` каталога:
+только те ручки и поля, которые нужны админке. Когда API меняется, обновите её:
+
+```bash
+make contract OPENAPI=../viento/openapi.yaml
+```
+
 ## Запуск на сервере
 
 Образ запускает gunicorn от пользователя `app`, стили отдаёт сам. Нужны `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`,
@@ -72,7 +86,7 @@ docker compose run --rm --user root admin chown -R app /data
 Создайте админа:
 
 ```bash
-cd django_admin_api
+cd viento_admin
 make superuser
 ```
 
