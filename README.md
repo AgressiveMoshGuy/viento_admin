@@ -39,7 +39,8 @@ docker compose exec admin python manage.py createsuperuser   # один раз
 
 - `ADMIN_DB_PATH` (путь к файлу SQLite; по умолчанию `db.sqlite3` в папке проекта, в Docker `/data/db.sqlite3`)
 - `GO_API_BASE_URL` (по умолчанию `http://localhost:8080/api`)
-- `GO_API_TOKEN` (Bearer token для админских эндпоинтов)
+- `GO_API_USERNAME`, `GO_API_PASSWORD` (логин и пароль API: админка сама получает и обновляет ключ)
+- `GO_API_TOKEN` (готовый ключ для локального запуска, если логин и пароль не заданы; живёт сутки)
 - `DJANGO_SECRET_KEY`
 - `DJANGO_DEBUG`
 - `DJANGO_ALLOWED_HOSTS` (по умолчанию `localhost,127.0.0.1`)

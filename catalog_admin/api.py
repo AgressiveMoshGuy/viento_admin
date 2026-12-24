@@ -29,6 +29,9 @@ def _connection_error(exc: requests.RequestException) -> GoAPIError:
     return GoAPIError(f"Ошибка соединения с Go API: {exc}", kind=kind, detail=str(exc))
 
 
+_tokens: dict[str, str] = {}  # живут в памяти процесса
+
+
 @dataclass
 class GoCatalogApiClient:
     timeout_seconds: int = 10
@@ -36,12 +39,6 @@ class GoCatalogApiClient:
     @property
     def base_url(self) -> str:
         return settings.GO_API_BASE_URL
-
-    def _headers(self) -> dict[str, str]:
-        headers = {"Content-Type": "application/json"}
-        if settings.GO_API_TOKEN:
-            headers["Authorization"] = f"Bearer {settings.GO_API_TOKEN}"
-        return headers
 
     def _fallback_base_url(self) -> str | None:
         """
@@ -54,32 +51,46 @@ class GoCatalogApiClient:
         fallback = parsed._replace(netloc="localhost:8080")
         return urlunparse(fallback).rstrip("/")
 
-    def _request(self, method: str, path: str, **kwargs: Any) -> Any:
-        url = f"{self.base_url}{path}"
+    def _send(self, method: str, path: str, **kwargs: Any) -> requests.Response:
+        kwargs["timeout"] = self.timeout_seconds
         try:
-            response = requests.request(
-                method=method,
-                url=url,
-                headers=self._headers(),
-                timeout=self.timeout_seconds,
-                **kwargs,
-            )
+            return requests.request(method=method, url=f"{self.base_url}{path}", **kwargs)
         except requests.RequestException as exc:
             fallback_base_url = self._fallback_base_url()
-            if fallback_base_url:
-                try:
-                    response = requests.request(
-                        method=method,
-                        url=f"{fallback_base_url}{path}",
-                        headers=self._headers(),
-                        timeout=self.timeout_seconds,
-                        **kwargs,
-                    )
-                except requests.RequestException:
-                    raise _connection_error(exc) from exc
-            else:
+            if not fallback_base_url:
+                raise _connection_error(exc) from exc
+            try:
+                return requests.request(method=method, url=f"{fallback_base_url}{path}", **kwargs)
+            except requests.RequestException:
                 raise _connection_error(exc) from exc
 
+    def _new_token(self) -> str:
+        """Обновляет токен, а если не вышло, входит заново. Токены и пароль в лог не попадают."""
+        response = None
+        if _tokens.get("refresh"):
+            response = self._send("POST", "/auth/refresh", json={"refreshToken": _tokens["refresh"]})
+        if response is None or response.status_code != 200:
+            credentials = (settings.GO_API_USERNAME.encode(), settings.GO_API_PASSWORD.encode())
+            response = self._send("POST", "/auth/token", auth=credentials)
+        if response.status_code != 200:
+            _tokens.clear()
+            raise GoAPIError(f"Go API не выдал токен: {response.status_code}", status=response.status_code)
+        pair = response.json()
+        _tokens.update(access=pair["accessToken"], refresh=pair["refreshToken"])
+        return pair["accessToken"]
+
+    def _send_as_admin(self, method: str, path: str, **kwargs: Any) -> requests.Response:
+        can_login = bool(settings.GO_API_USERNAME and settings.GO_API_PASSWORD)
+        token = (_tokens.get("access") or self._new_token()) if can_login else settings.GO_API_TOKEN
+        response = self._send(method, path, headers={"Authorization": f"Bearer {token}"}, **kwargs)
+        if response.status_code == 401 and can_login:
+            headers = {"Authorization": f"Bearer {self._new_token()}"}
+            response = self._send(method, path, headers=headers, **kwargs)
+        return response
+
+    def _request(self, method: str, path: str, **kwargs: Any) -> Any:
+        send = self._send_as_admin if path.startswith("/admin/") else self._send
+        response = send(method, path, **kwargs)
         if response.status_code >= 400:
             body = ""
             try:
