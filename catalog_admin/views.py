@@ -18,7 +18,7 @@ from .api import GoAPIError, GoCatalogApiClient
 from .form_tabs import build_tabs
 from .quality import issue_label, issue_matches, summarize
 from .specs import infer_schema
-from .forms import AddItemForm, EditItemForm, ItemSearchForm, SuggestFilterForm
+from .forms import AddItemForm, EditItemForm, ItemSearchForm
 
 # Сводим дублирующие ключи расхода воздуха в один фильтр.
 FILTER_KEY_ALIASES: dict[str, str] = {
@@ -957,55 +957,3 @@ def edit_item(request: HttpRequest) -> HttpResponse:
 
     context.update(item=item, form=form, tabs=build_tabs(form), **_specs_context())
     return render(request, "admin/catalog_admin/edit_item.html", context)
-
-
-def suggest_filter(request: HttpRequest) -> HttpResponse:
-    form = SuggestFilterForm(request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        payload = form.cleaned_data
-        try:
-            _client().suggest_filter(payload)
-            messages.success(request, f"Предложение фильтра «{payload['filter_label']}» отправлено.")
-            return redirect("admin:filter_suggestions")
-        except GoAPIError as exc:
-            _report_api_error(request, exc, "отправить предложение фильтра")
-    return render(
-        request,
-        "admin/catalog_admin/suggest_filter.html",
-        {"form": form, "active_nav": "suggest"},
-    )
-
-
-def filter_suggestions(request: HttpRequest) -> HttpResponse:
-    status = request.GET.get("status", "")
-    category = request.GET.get("category", "")
-
-    if request.method == "POST":
-        suggestion_id = request.POST.get("suggestion_id")
-        next_status = request.POST.get("next_status")
-        if suggestion_id and next_status:
-            try:
-                _client().review_filter_suggestion(int(suggestion_id), next_status)
-                messages.success(request, "Статус предложения обновлён.")
-                return redirect("admin:filter_suggestions")
-            except ValueError:
-                messages.error(request, "Не удалось обновить статус предложения. Номер предложения указан неверно.")
-            except GoAPIError as exc:
-                _report_api_error(request, exc, "обновить статус предложения")
-
-    suggestions: list[dict[str, Any]] = []
-    try:
-        data = _client().get_filter_suggestions(status=status or None, category=category or None)
-        suggestions = data.get("suggestions", []) or []
-    except GoAPIError as exc:
-        _report_api_error(request, exc, "загрузить предложения фильтров")
-
-    context = {
-        "suggestions": suggestions,
-        "status": status,
-        "category": category,
-        "active_nav": "moderate",
-    }
-    return render(request, "admin/catalog_admin/filter_suggestions.html", context)
-
-
