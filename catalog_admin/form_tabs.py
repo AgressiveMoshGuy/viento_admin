@@ -20,7 +20,7 @@ TABS: tuple[tuple[str, str, tuple[str, ...], str], ...] = (
     (
         "specs",
         "Характеристики",
-        ("filters", "color", "material", "weight", "height", "width", "length"),
+        ("filters", "color", "weight", "height", "width", "length"),
         "",
     ),
     (

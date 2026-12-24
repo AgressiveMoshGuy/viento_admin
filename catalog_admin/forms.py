@@ -72,7 +72,6 @@ class AddItemForm(forms.Form):
         help_text='Характеристики в фигурных скобках, например {"diameter": 100}. Если свойств нет, оставьте пустым.',
     )
     color = forms.CharField(label="Цвет", required=False)
-    material = forms.CharField(label="Материал", required=False)
     weight = forms.FloatField(label="Вес", required=False)
     height = forms.IntegerField(label="Высота", required=False)
     width = forms.IntegerField(label="Ширина", required=False)
@@ -96,7 +95,6 @@ class EditItemForm(forms.Form):
         widget=forms.Textarea(attrs={"rows": 6}),
     )
     color = forms.CharField(label="Цвет", required=False)
-    material = forms.CharField(label="Материал", required=False)
     weight = forms.FloatField(label="Вес", required=False)
     height = forms.IntegerField(label="Высота", required=False)
     width = forms.IntegerField(label="Ширина", required=False)

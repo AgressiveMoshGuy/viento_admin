@@ -848,7 +848,7 @@ def _specs_context(include_items: bool = False) -> dict[str, Any]:
     return context
 
 
-_COPY_FIELDS = ("name", "category_id", "description", "color", "material", "weight", "height", "width", "length", "price")
+_COPY_FIELDS = ("name", "category_id", "description", "color", "weight", "height", "width", "length", "price")
 
 
 def _copy_initial(source: dict[str, Any]) -> dict[str, Any]:
