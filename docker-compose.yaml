@@ -20,6 +20,7 @@ services:
       GO_API_TOKEN: ${GO_API_TOKEN:-}
       GO_API_USERNAME: ${GO_API_USERNAME:-}
       GO_API_PASSWORD: ${GO_API_PASSWORD:-}
+      DJANGO_DEBUG: "1"
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-dev-only-secret-key}
     extra_hosts:
       - "host.docker.internal:host-gateway" # на Linux нужно, на Mac и Windows уже есть
