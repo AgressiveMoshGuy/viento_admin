@@ -34,5 +34,6 @@ def _get_urls():
 admin.site.get_urls = _get_urls
 admin.site.site_header = "Каталог Viento"
 admin.site.site_title = "Каталог Viento"
+admin.site.site_url = None  # сайт магазина живёт на другом домене
 admin.site.index_title = "Управление каталогом"
 admin.site.index_template = "admin/catalog_admin/custom_index.html"

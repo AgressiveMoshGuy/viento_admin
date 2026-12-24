@@ -36,6 +36,7 @@
     {% endif %}
   {% endif %}
 
+  <button type="button" id="toggle_side_panels_btn" class="catalog-side-btn" aria-expanded="false" hidden>Категории и фильтры</button>
   <div class="catalog-layout">
     {% include "admin/catalog_admin/partials/category_tree.html" %}
 
@@ -49,6 +50,6 @@
 
   {{ filter_values_by_key|json_script:"filter-values-by-key" }}
   {# Номер версии в адресе заставляет браузеры взять свежий скрипт после обновления. Увеличивайте его при правках items_list.js. #}
-  <script src="{% static 'catalog_admin/items_list.js' %}?v=4" defer></script>
+  <script src="{% static 'catalog_admin/items_list.js' %}?v=5" defer></script>
 </div>
 {% endblock %}

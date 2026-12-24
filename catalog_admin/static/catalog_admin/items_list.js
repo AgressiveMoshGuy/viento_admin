@@ -306,121 +306,87 @@
     expandCategoryPathById(categoryInput.value);
   }
 
-  // Настройки таблицы (какие колонки скрыты, сжата ли она) запоминаются в браузере:
-  // каждый клик по фильтру перезагружает страницу, и раньше они сбрасывались.
-  const TABLE_PREFS_KEY = "catalog_admin_table_prefs";
+  // Настройки таблицы (какие колонки показаны, расширена ли она) запоминаются в браузере:
+  // каждый клик по фильтру перезагружает страницу.
+  const TABLE_PREFS_KEY = "catalog_admin_table_prefs_v2";
+  const itemsTable = document.querySelector(".catalog-items-table");
+  const tableExpandBtn = document.getElementById("toggle_table_expand_btn");
+  const columnPickerBtn = document.getElementById("toggle_column_picker_btn");
+  const columnPickerPanel = document.getElementById("column_picker_panel");
+  const columnCheckboxes = Array.from(document.querySelectorAll(".js-col-visibility"));
 
   function readTablePrefs() {
     try {
-      const value = JSON.parse(localStorage.getItem(TABLE_PREFS_KEY) || "{}");
-      return value && typeof value === "object" ? value : {};
+      return JSON.parse(localStorage.getItem(TABLE_PREFS_KEY)) || {};
     } catch (_err) {
       return {};
     }
   }
 
   // Колонки-характеристики нумеруются по позиции, а позиция меняется от выдачи к выдаче,
-  // поэтому для них ключом служит подпись.
+  // поэтому ключом служит подпись.
   function columnKey(checkbox) {
-    const colId = checkbox.dataset.colId || "";
-    if (!colId.startsWith("filter_")) return colId;
-    const label = checkbox.closest("label");
-    return "label:" + (label ? label.textContent.trim() : colId);
+    return checkbox.closest("label").textContent.trim();
   }
 
   function saveTablePrefs() {
-    const table = document.querySelector(".catalog-items-table");
-    const photoCheckbox = document.querySelector('.js-col-visibility[data-col-id="photo"]');
-    const hidden = Array.from(document.querySelectorAll(".js-col-visibility"))
-      .filter((checkbox) => !checkbox.checked)
-      .map(columnKey);
+    // Колонки, которых нет в этой выдаче, не забываем.
+    const present = columnCheckboxes.map(columnKey);
+    const shown = (readTablePrefs().shown || []).filter((key) => !present.includes(key));
+    columnCheckboxes.forEach((checkbox) => checkbox.checked && shown.push(columnKey(checkbox)));
     try {
       localStorage.setItem(
         TABLE_PREFS_KEY,
-        JSON.stringify({
-          hidden,
-          // Колонка «Фото» по умолчанию скрыта: пока фото нет, там одни заглушки.
-          photo: photoCheckbox ? photoCheckbox.checked : false,
-          expanded: table ? table.classList.contains("catalog-items-table--expanded") : true,
-        })
+        JSON.stringify({ shown, expanded: itemsTable.classList.contains("catalog-items-table--expanded") })
       );
     } catch (_err) {
-      /* без хранилища всё работает как раньше */
+      /* без хранилища всё работает, только настройки не запомнятся */
     }
   }
 
-  const savedTablePrefs = readTablePrefs();
-
-  const tableExpandBtn = document.getElementById("toggle_table_expand_btn");
-  const itemsTable = document.querySelector(".catalog-items-table");
-  if (tableExpandBtn && itemsTable) {
-    const syncExpandButtonText = () => {
-      const expanded = itemsTable.classList.contains("catalog-items-table--expanded");
-      tableExpandBtn.textContent = expanded ? "Сжать колонки" : "Расширить колонки";
-    };
-    if (typeof savedTablePrefs.expanded === "boolean") {
-      itemsTable.classList.toggle("catalog-items-table--expanded", savedTablePrefs.expanded);
-    }
-    syncExpandButtonText();
-    tableExpandBtn.addEventListener("click", () => {
-      const expanded = itemsTable.classList.toggle("catalog-items-table--expanded");
-      tableExpandBtn.textContent = expanded ? "Сжать колонки" : "Расширить колонки";
-      saveTablePrefs();
+  function applyColumn(checkbox) {
+    itemsTable.querySelectorAll(`[data-col-id="${checkbox.dataset.colId}"]`).forEach((cell) => {
+      cell.classList.toggle("catalog-col-hidden", !checkbox.checked);
     });
   }
 
-  const columnPickerBtn = document.getElementById("toggle_column_picker_btn");
-  const columnPickerPanel = document.getElementById("column_picker_panel");
-  if (columnPickerBtn && columnPickerPanel) {
-    columnPickerBtn.addEventListener("click", () => {
-      const optionalCheckboxes = Array.from(
-        document.querySelectorAll('.js-col-visibility[data-col-id^="filter_"], .js-col-visibility[data-col-id="description"]')
-      );
-      const allOptionalVisible = optionalCheckboxes.every((checkbox) => checkbox.checked);
-      const nextVisible = !allOptionalVisible;
-
-      optionalCheckboxes.forEach((checkbox) => {
-        checkbox.checked = nextVisible;
-        const colId = checkbox.dataset.colId || "";
-        setColumnVisibility(itemsTable, colId, nextVisible);
-      });
-
-      columnPickerPanel.removeAttribute("hidden");
-      columnPickerBtn.textContent = nextVisible ? "Скрыть колонки" : "Показать колонки";
-      saveTablePrefs();
-    });
-  }
-
-  function setColumnVisibility(table, colId, visible) {
-    if (!table || !colId) return;
-    const selector = `[data-col-id="${colId}"]`;
-    table.querySelectorAll(selector).forEach((cell) => {
-      cell.classList.toggle("catalog-col-hidden", !visible);
-    });
+  function setExpanded(expanded) {
+    itemsTable.classList.toggle("catalog-items-table--expanded", expanded);
+    tableExpandBtn.textContent = expanded ? "Сжать колонки" : "Расширить колонки";
   }
 
   if (itemsTable) {
-    document.querySelectorAll(".js-col-visibility").forEach((checkbox) => {
-      const colId = checkbox.dataset.colId || "";
-      if (colId === "photo") {
-        checkbox.checked = savedTablePrefs.photo === true;
-      } else if (Array.isArray(savedTablePrefs.hidden)) {
-        checkbox.checked = !savedTablePrefs.hidden.includes(columnKey(checkbox));
-      }
-      setColumnVisibility(itemsTable, colId, checkbox.checked);
+    const prefs = readTablePrefs();
+    setExpanded(prefs.expanded === true);
+    tableExpandBtn.addEventListener("click", () => {
+      setExpanded(!itemsTable.classList.contains("catalog-items-table--expanded"));
+      saveTablePrefs();
+    });
+    columnPickerBtn.addEventListener("click", () => {
+      columnPickerPanel.hidden = !columnPickerPanel.hidden;
+      columnPickerBtn.setAttribute("aria-expanded", String(!columnPickerPanel.hidden));
+    });
+    columnCheckboxes.forEach((checkbox) => {
+      if (Array.isArray(prefs.shown)) checkbox.checked = prefs.shown.includes(columnKey(checkbox));
+      applyColumn(checkbox);
       checkbox.addEventListener("change", () => {
-        setColumnVisibility(itemsTable, colId, checkbox.checked);
+        applyColumn(checkbox);
         saveTablePrefs();
       });
     });
-    if (columnPickerBtn) {
-      const optional = Array.from(
-        document.querySelectorAll('.js-col-visibility[data-col-id^="filter_"], .js-col-visibility[data-col-id="description"]')
-      );
-      if (optional.length && !optional.some((checkbox) => checkbox.checked)) {
-        columnPickerBtn.textContent = "Показать колонки";
-      }
-    }
+  }
+
+  // На узком экране категории и фильтры спрятаны под кнопкой над списком.
+  const sideBtn = document.getElementById("toggle_side_panels_btn");
+  const layout = document.querySelector(".catalog-layout");
+  if (sideBtn && layout) {
+    sideBtn.hidden = false;
+    layout.classList.add("catalog-layout--collapsible");
+    sideBtn.addEventListener("click", () => {
+      const open = layout.classList.toggle("catalog-layout--open");
+      sideBtn.setAttribute("aria-expanded", String(open));
+      sideBtn.textContent = open ? "Скрыть категории и фильтры" : "Категории и фильтры";
+    });
   }
 
   function initColumnResize(table) {

@@ -2,64 +2,57 @@
 
 {% if items %}
   <div class="catalog-items-toolbar">
-    <button type="button" id="toggle_table_expand_btn" class="catalog-expand-btn">Сжать колонки</button>
-    <button type="button" id="toggle_column_picker_btn" class="catalog-expand-btn">Скрыть колонки</button>
+    <button type="button" id="toggle_table_expand_btn" class="catalog-expand-btn">Расширить колонки</button>
+    <button type="button" id="toggle_column_picker_btn" class="catalog-expand-btn" aria-expanded="false" aria-controls="column_picker_panel">Колонки</button>
   </div>
   <div id="column_picker_panel" class="catalog-column-picker" hidden>
-    <label><input type="checkbox" class="js-col-visibility" data-col-id="id" checked> ID</label>
-    <label><input type="checkbox" class="js-col-visibility" data-col-id="photo"> Фото</label>
-    <label><input type="checkbox" class="js-col-visibility" data-col-id="sku" checked> SKU</label>
     <label><input type="checkbox" class="js-col-visibility" data-col-id="name" checked> Название</label>
-    <label><input type="checkbox" class="js-col-visibility" data-col-id="category_id" checked> Категория ID</label>
+    <label><input type="checkbox" class="js-col-visibility" data-col-id="sku" checked> Артикул</label>
+    <label><input type="checkbox" class="js-col-visibility" data-col-id="category" checked> Категория</label>
     <label><input type="checkbox" class="js-col-visibility" data-col-id="price" checked> Цена</label>
+    <label><input type="checkbox" class="js-col-visibility" data-col-id="id"> ID</label>
+    <label><input type="checkbox" class="js-col-visibility" data-col-id="photo"> Фото</label>
     {% for column in display_filter_columns %}
-      <label><input type="checkbox" class="js-col-visibility" data-col-id="filter_{{ forloop.counter0 }}" checked> {{ column.label }}</label>
+      <label><input type="checkbox" class="js-col-visibility" data-col-id="filter_{{ forloop.counter0 }}"> {{ column.label }}</label>
     {% endfor %}
-    <label><input type="checkbox" class="js-col-visibility" data-col-id="description" checked> Описание</label>
-    <label><input type="checkbox" class="js-col-visibility" data-col-id="actions" checked> Действия</label>
+    <label><input type="checkbox" class="js-col-visibility" data-col-id="description"> Описание</label>
   </div>
-  <table class="catalog-items-table catalog-items-table--expanded">
+  <div class="catalog-table-scroll">
+  <table class="catalog-items-table">
     <thead>
       <tr>
-        <th class="catalog-col" data-col-id="id">ID<span class="catalog-col-resizer js-col-resizer" role="separator" aria-orientation="vertical"></span></th>
-        <th class="catalog-col catalog-col-hidden" data-col-id="photo">Фото<span class="catalog-col-resizer js-col-resizer" role="separator" aria-orientation="vertical"></span></th>
-        <th class="catalog-col" data-col-id="sku">SKU<span class="catalog-col-resizer js-col-resizer" role="separator" aria-orientation="vertical"></span></th>
         <th class="catalog-col" data-col-id="name">Название<span class="catalog-col-resizer js-col-resizer" role="separator" aria-orientation="vertical"></span></th>
-        <th class="catalog-col" data-col-id="category_id">Категория ID<span class="catalog-col-resizer js-col-resizer" role="separator" aria-orientation="vertical"></span></th>
+        <th class="catalog-col" data-col-id="sku">Артикул<span class="catalog-col-resizer js-col-resizer" role="separator" aria-orientation="vertical"></span></th>
+        <th class="catalog-col" data-col-id="category">Категория<span class="catalog-col-resizer js-col-resizer" role="separator" aria-orientation="vertical"></span></th>
         <th class="catalog-col" data-col-id="price">Цена<span class="catalog-col-resizer js-col-resizer" role="separator" aria-orientation="vertical"></span></th>
+        <th class="catalog-col catalog-col-hidden" data-col-id="id">ID<span class="catalog-col-resizer js-col-resizer" role="separator" aria-orientation="vertical"></span></th>
+        <th class="catalog-col catalog-col-hidden" data-col-id="photo">Фото<span class="catalog-col-resizer js-col-resizer" role="separator" aria-orientation="vertical"></span></th>
         {% for column in display_filter_columns %}
-          <th class="catalog-col" data-col-id="filter_{{ forloop.counter0 }}">{{ column.label }}<span class="catalog-col-resizer js-col-resizer" role="separator" aria-orientation="vertical"></span></th>
+          <th class="catalog-col catalog-col-hidden" data-col-id="filter_{{ forloop.counter0 }}">{{ column.label }}<span class="catalog-col-resizer js-col-resizer" role="separator" aria-orientation="vertical"></span></th>
         {% endfor %}
-        <th class="catalog-col" data-col-id="description">Описание<span class="catalog-col-resizer js-col-resizer" role="separator" aria-orientation="vertical"></span></th>
-        <th class="catalog-col" data-col-id="actions">Действия<span class="catalog-col-resizer js-col-resizer" role="separator" aria-orientation="vertical"></span></th>
+        <th class="catalog-col catalog-col-hidden" data-col-id="description">Описание<span class="catalog-col-resizer js-col-resizer" role="separator" aria-orientation="vertical"></span></th>
+        <th data-col-id="actions">Действия</th>
       </tr>
     </thead>
     <tbody>
       {% for item in items %}
-        {% with item_filters=item.display_filters|default_if_none:'' %}
         <tr>
-          <td data-col-id="id" data-label="ID"><div class="catalog-cell-resizable">{{ item.id|default:"—" }}</div></td>
-          <td class="catalog-col-hidden" data-col-id="photo" data-label="Фото"><div class="catalog-cell-resizable">{% include "admin/catalog_admin/partials/photo_placeholder.html" with size="sm" %}</div></td>
-          <td data-col-id="sku" data-label="SKU">
-            {% if item.sku %}
-              <div class="catalog-cell-resizable">
-                <a href="{% url 'admin:catalog_item_details' %}?sku={{ item.sku|urlencode:'' }}">{{ item.sku }}</a>
-              </div>
-            {% else %}
-              <div class="catalog-cell-resizable">—</div>
-            {% endif %}
-          </td>
           <td data-col-id="name" data-label="Название"><div class="catalog-cell-resizable">{{ item.name }}</div></td>
-          <td data-col-id="category_id" data-label="Категория ID"><div class="catalog-cell-resizable">{{ item.category_id }}</div></td>
+          <td data-col-id="sku" data-label="Артикул"><div class="catalog-cell-resizable">
+            {% if item.sku %}<a href="{% url 'admin:catalog_item_details' %}?sku={{ item.sku|urlencode:'' }}">{{ item.sku }}</a>{% else %}—{% endif %}
+          </div></td>
+          <td data-col-id="category" data-label="Категория"><div class="catalog-cell-resizable" title="{{ item.category_path }}">{{ item.category_name }}</div></td>
           <td data-col-id="price" data-label="Цена"><div class="catalog-cell-resizable">{{ item.price|rubles }}</div></td>
+          <td class="catalog-col-hidden" data-col-id="id" data-label="ID"><div class="catalog-cell-resizable">{{ item.id|default:"—" }}</div></td>
+          <td class="catalog-col-hidden" data-col-id="photo" data-label="Фото"><div class="catalog-cell-resizable">{% include "admin/catalog_admin/partials/photo_placeholder.html" with size="sm" %}</div></td>
           {% for column in display_filter_columns %}
-            <td data-col-id="filter_{{ forloop.counter0 }}" data-label="{{ column.label }}">
-              <div class="catalog-cell-resizable">{{ item_filters|get_item:column.key|default:"—" }}</div>
+            <td class="catalog-col-hidden" data-col-id="filter_{{ forloop.counter0 }}" data-label="{{ column.label }}">
+              <div class="catalog-cell-resizable">{{ item.display_filters|get_item:column.key|value_label|default:"—" }}</div>
             </td>
           {% endfor %}
-          <td data-col-id="description" data-label="Описание"><div class="catalog-cell-resizable">{{ item.description|default:"—" }}</div></td>
+          <td class="catalog-col-hidden" data-col-id="description" data-label="Описание"><div class="catalog-cell-resizable">{{ item.description|default:"—" }}</div></td>
           <td data-col-id="actions" data-label="">
-            <div class="catalog-cell-resizable catalog-row-actions">
+            <div class="catalog-row-actions">
               {% if item.sku %}
                 <a href="{% url 'admin:catalog_edit_item' %}?sku={{ item.sku|urlencode:'' }}">Редактировать</a>
                 <a href="{% url 'admin:catalog_item_details' %}?sku={{ item.sku|urlencode:'' }}">Карточка</a>
@@ -68,10 +61,10 @@
             </div>
           </td>
         </tr>
-        {% endwith %}
       {% endfor %}
     </tbody>
   </table>
+  </div>
 {% else %}
   <div class="catalog-empty">
     {% if empty_reason == "error" %}

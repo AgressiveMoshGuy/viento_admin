@@ -6,6 +6,7 @@ from typing import Any
 from django import forms
 
 from .errors import describe_json_error
+from .labels import COLORS, STATUSES
 from .quality import CHECKS
 
 
@@ -59,19 +60,6 @@ class ItemSearchForm(forms.Form):
     limit = forms.IntegerField(label="Лимит", min_value=1, max_value=100, initial=100)
 
 
-COLORS = (
-    ("white", "Белый"),
-    ("black", "Чёрный"),
-    ("silver", "Серебристый"),
-    ("gold", "Золотой"),
-    ("red", "Красный"),
-    ("grey", "Серый"),
-    ("ivory", "Слоновая кость"),
-    ("chrome", "Хром"),
-    ("brown", "Коричневый"),
-    ("cream", "Кремовый"),
-)
-STATUSES = (("published", "Опубликован"), ("draft", "Черновик"), ("archived", "Снят с публикации"))
 MAX_INT = 2147483647  # столько вмещает целое поле в API
 
 
@@ -104,7 +92,7 @@ class ItemForm(forms.Form):
         decimal_places=2,
         widget=forms.TextInput(attrs={"inputmode": "decimal", "placeholder": "57,84"}),
     )
-    status = forms.ChoiceField(label="Статус", choices=STATUSES, initial="published")
+    status = forms.ChoiceField(label="Статус", choices=list(STATUSES.items()), initial="published")
     description = forms.CharField(label="Описание", required=False, widget=forms.Textarea)
     filters = JSONTextareaField(
         label="Свойства",
@@ -112,7 +100,7 @@ class ItemForm(forms.Form):
         widget=forms.Textarea(attrs={"rows": 6, "placeholder": '{"diameter": 100, "airflow": 130}'}),
         help_text='Характеристики в фигурных скобках, например {"diameter": 100}. Если свойств нет, оставьте пустым.',
     )
-    color = forms.ChoiceField(label="Цвет", required=False, choices=(("", "Не указан"), *COLORS))
+    color = forms.ChoiceField(label="Цвет", required=False, choices=(("", "Не указан"), *COLORS.items()))
     weight = forms.FloatField(label="Вес", required=False, min_value=0)
     height = forms.IntegerField(label="Высота", required=False, min_value=0, max_value=MAX_INT)
     width = forms.IntegerField(label="Ширина", required=False, min_value=0, max_value=MAX_INT)

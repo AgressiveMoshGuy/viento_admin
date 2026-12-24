@@ -6,7 +6,7 @@
   {% include "admin/catalog_admin/partials/catalog_nav.html" %}
 
   <div class="catalog-panel">
-    <h1>Карточка товара: {{ sku }}</h1>
+    <h1>{{ item.name|default:sku }}</h1>
     <p class="catalog-lead">
       {% if item %}
         <a href="{% url 'admin:catalog_edit_item' %}?sku={{ sku|urlencode:'' }}">Редактировать</a>
@@ -22,15 +22,16 @@
       </div>
       <table class="catalog-items-table">
         <tr><th>ID</th><td>{{ item.id }}</td></tr>
-        <tr><th>SKU</th><td>{{ item.sku }}</td></tr>
+        <tr><th>Артикул (SKU)</th><td>{{ item.sku }}</td></tr>
         <tr><th>Название</th><td>{{ item.name }}</td></tr>
         <tr><th>Описание</th><td>{{ item.description }}</td></tr>
-        <tr><th>Категория ID</th><td>{{ item.category_id }}</td></tr>
-        <tr><th>Цвет</th><td>{{ item.color }}</td></tr>
-        <tr><th>Вес</th><td>{{ item.weight }}</td></tr>
-        <tr><th>Габариты</th><td>{{ item.height }} x {{ item.width }} x {{ item.length }}</td></tr>
+        <tr><th>Категория</th><td>{{ item.category_path }}</td></tr>
+        <tr><th>Цвет</th><td>{{ item.color|value_label|default:"—" }}</td></tr>
+        <tr><th>Вес</th><td>{{ item.weight|default:"—" }}</td></tr>
+        <tr><th>Высота × ширина × длина</th><td>{{ item.height|default:"—" }} × {{ item.width|default:"—" }} × {{ item.length|default:"—" }}</td></tr>
         <tr><th>Цена</th><td>{{ item.price|rubles }}</td></tr>
-        <tr><th>Свойства</th><td><pre class="catalog-filters-json">{{ item.filters|pretty_json }}</pre></td></tr>
+        {% for label, value in specs %}<tr><th>{{ label }}</th><td>{{ value|value_label }}</td></tr>
+        {% endfor %}
       </table>
     {% else %}
       <p class="catalog-empty">Товар не получен.</p>
