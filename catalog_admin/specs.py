@@ -76,17 +76,3 @@ def infer_schema(items: list[dict[str, Any]], descriptions: dict[str, str]) -> l
         schema.append(entry)
     schema.sort(key=lambda entry: entry["label"].lower())
     return schema
-
-
-def filters_by_item_id(items: list[dict[str, Any]], limit: int = 3000) -> dict[str, dict[str, Any]]:
-    """Свойства товаров по их id, чтобы форма правки подставила текущие значения.
-
-    Go при правке заменяет свойства целиком, поэтому редактор обязан начинать с того, что уже есть.
-    """
-    result: dict[str, dict[str, Any]] = {}
-    for item in items[:limit]:
-        item_id = item.get("id")
-        filters = item.get("filters")
-        if item_id is not None and isinstance(filters, dict) and filters:
-            result[str(item_id)] = filters
-    return result

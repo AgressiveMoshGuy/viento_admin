@@ -5,13 +5,13 @@
   {% include "admin/catalog_admin/partials/catalog_nav.html" %}
 
   <div class="catalog-panel catalog-form-panel">
-    <h1>Редактировать товар</h1>
+    <h1>Редактировать товар: {{ item.name|default:sku }}</h1>
     <p class="catalog-lead">
-      Впишите ID товара и только те поля, которые нужно изменить. Пустые поля останутся как были.
-      Если открыть форму кнопкой «Редактировать» в списке, ID подставится сам.
+      {% if form %}Артикул: {{ sku }}. Заполните только то, что нужно изменить. Пустые поля останутся как были.
+      {% else %}<a href="{% url 'admin:catalog_items' %}">К списку товаров</a>{% endif %}
     </p>
 
-    {% include "admin/catalog_admin/partials/item_form.html" with submit_label="Сохранить" %}
+    {% if form %}{% include "admin/catalog_admin/partials/item_form.html" with submit_label="Сохранить" %}{% endif %}
   </div>
 </div>
 {% endblock %}

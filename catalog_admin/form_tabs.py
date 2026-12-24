@@ -14,7 +14,7 @@ TABS: tuple[tuple[str, str, tuple[str, ...], str], ...] = (
     (
         "main",
         "Основное",
-        ("item_id", "name", "sku", "category_id", "category_slug", "price", "description"),
+        ("name", "sku", "category_id", "price", "description"),
         "",
     ),
     (

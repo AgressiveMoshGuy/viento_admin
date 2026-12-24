@@ -60,10 +60,8 @@
           <td data-col-id="description" data-label="Описание"><div class="catalog-cell-resizable">{{ item.description|default:"—" }}</div></td>
           <td data-col-id="actions" data-label="">
             <div class="catalog-cell-resizable catalog-row-actions">
-              {% if item.id %}
-                <a href="{% url 'admin:catalog_edit_item' %}?item_id={{ item.id }}">Редактировать</a>
-              {% endif %}
               {% if item.sku %}
+                <a href="{% url 'admin:catalog_edit_item' %}?sku={{ item.sku|urlencode:'' }}">Редактировать</a>
                 <a href="{% url 'admin:catalog_item_details' item.sku %}">Карточка</a>
                 <a href="{% url 'admin:catalog_add_item' %}?copy_from={{ item.sku|urlencode }}">Создать похожий</a>
               {% endif %}

@@ -80,14 +80,14 @@ class AddItemForm(forms.Form):
 
 
 class EditItemForm(forms.Form):
-    item_id = forms.IntegerField(
-        label="ID товара",
-        min_value=1,
-        help_text="Число из первой колонки списка товаров.",
-    )
     name = forms.CharField(label="Название", max_length=255, required=False)
     sku = forms.CharField(label="SKU", max_length=128, required=False)
-    category_slug = forms.CharField(label="Категория (латиницей)", required=False)
+    category_id = forms.IntegerField(
+        label="ID категории",
+        min_value=1,
+        required=False,
+        help_text="Число. Его видно в колонке «Категория ID» у товаров из этой категории.",
+    )
     description = forms.CharField(label="Описание", required=False, widget=forms.Textarea)
     filters = JSONTextareaField(
         label="Свойства",

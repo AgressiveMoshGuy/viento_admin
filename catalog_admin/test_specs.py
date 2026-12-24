@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 from django.test import SimpleTestCase
 
-from .specs import filters_by_item_id, infer_schema
+from .specs import infer_schema
 from .test_item_form import FakeApiTestCase
 
 
@@ -67,12 +67,6 @@ class InferSchemaTests(SimpleTestCase):
         self.assertEqual([entry["label"] for entry in schema], ["Арка", "Ящик"])
 
 
-class FiltersByIdTests(SimpleTestCase):
-    def test_maps_only_items_with_filters(self):
-        items = [{"id": 1, "filters": {"a": 1}}, {"id": 2, "filters": {}}, {"id": 3}]
-        self.assertEqual(filters_by_item_id(items), {"1": {"a": 1}})
-
-
 class SpecsEditorPageTests(FakeApiTestCase):
     def setUp(self):
         super().setUp()
@@ -83,19 +77,8 @@ class SpecsEditorPageTests(FakeApiTestCase):
         response = self.client.get("/catalog/items/add/")
         self.assertContains(response, 'id="specs-schema"')
         self.assertContains(response, "specs_editor.js")
-        self.assertNotContains(response, 'id="specs-items"')
         schema = {entry["key"]: entry["type"] for entry in response.context["specs_schema"]}
         self.assertEqual(schema, {"diameter": "number", "timer": "bool"})
-
-    def test_edit_prefills_current_filters_of_chosen_item(self):
-        response = self.client.get("/catalog/items/edit/?item_id=2")
-        self.assertContains(response, "&quot;diameter&quot;: 100")
-        self.assertContains(response, 'id="specs-items"')
-
-    def test_edit_without_item_has_no_prefill(self):
-        response = self.client.get("/catalog/items/edit/")
-        self.assertNotContains(response, "&quot;diameter&quot;")
-        self.assertContains(response, 'id="specs-items"')
 
     def test_page_still_works_when_catalog_is_unavailable(self):
         self.fake.fail = True
