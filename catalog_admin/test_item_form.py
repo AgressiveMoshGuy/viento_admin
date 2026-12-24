@@ -105,7 +105,7 @@ class CopyItemTests(FakeApiTestCase):
             self.client.get("/catalog/?limit=100&page=1&sort=name_asc"),
             "copy_from=4627117123581",
         )
-        self.assertContains(self.client.get("/catalog/items/4627117123581/"), "copy_from=4627117123581")
+        self.assertContains(self.client.get("/catalog/items/card/?sku=4627117123581"), "copy_from=4627117123581")
 
     def test_empty_and_missing_fields_are_not_copied(self):
         from .views import _copy_initial
@@ -124,12 +124,12 @@ class CopyItemTests(FakeApiTestCase):
 class PhotoPlaceholderTests(FakeApiTestCase):
     def test_card_shows_big_placeholder(self):
         self.fake.items[0]["sku"] = "4627117123581"
-        response = self.client.get("/catalog/items/4627117123581/")
+        response = self.client.get("/catalog/items/card/?sku=4627117123581")
         self.assertContains(response, "catalog-photo--lg")
         self.assertContains(response, "Нет фото")
 
     def test_missing_item_has_no_placeholder(self):
-        response = self.client.get("/catalog/items/nope/")
+        response = self.client.get("/catalog/items/card/?sku=nope")
         self.assertNotContains(response, "catalog-photo")
 
     def test_list_has_small_placeholder_in_hidden_photo_column(self):

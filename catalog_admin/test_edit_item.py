@@ -42,7 +42,7 @@ class EditItemTests(FakeApiTestCase):
         self.fake.items[1]["filters"] = {"diameter": 100, "timer": True}
 
     def test_links_lead_to_edit_by_sku(self):
-        for page in ("/catalog/?limit=100&page=1&sort=name_asc", "/catalog/items/SKU-2/"):
+        for page in ("/catalog/?limit=100&page=1&sort=name_asc", "/catalog/items/card/?sku=SKU-2"):
             with self.subTest(page=page):
                 self.assertContains(self.client.get(page), EDIT)
 
