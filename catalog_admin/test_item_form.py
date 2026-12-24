@@ -53,10 +53,6 @@ class ItemFormPageTests(FakeApiTestCase):
         self.assertContains(response, 'data-panel="specs"')
         self.assertContains(response, "item_form_tabs.js")
 
-    def test_edit_page_keeps_item_id_from_url(self):
-        response = self.client.get("/catalog/items/edit/?item_id=7")
-        self.assertContains(response, 'value="7"')
-
     def test_invalid_json_reopens_specs_tab(self):
         response = self.client.post(
             "/catalog/items/add/",

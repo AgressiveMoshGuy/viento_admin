@@ -7,7 +7,7 @@
 - Поиск товаров через `GET /api/catalog/search`
 - Просмотр карточки товара через `GET /api/catalog/items/{sku}`
 - Создание товара через `POST /api/admin/items`
-- Редактирование товара через `POST /api/admin/items/edit/{item_id}`
+- Редактирование товара через `POST /api/admin/items/edit/{sku}`
 - Создание предложения нового фильтра через `POST /api/admin/filters`
 - Модерация предложений фильтров через:
   - `GET /api/admin/filter-suggestions`

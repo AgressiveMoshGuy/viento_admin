@@ -44,7 +44,6 @@
 </form>
 {% if specs_schema %}
   {{ specs_schema|json_script:"specs-schema" }}
-  {% if specs_items %}{{ specs_items|json_script:"specs-items" }}{% endif %}
-  <script src="{% static 'catalog_admin/specs_editor.js' %}?v=1" defer></script>
+  <script src="{% static 'catalog_admin/specs_editor.js' %}?v=2" defer></script>
 {% endif %}
 <script src="{% static 'catalog_admin/item_form_tabs.js' %}?v=1" defer></script>

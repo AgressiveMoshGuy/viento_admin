@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Any
-from urllib.parse import urlparse, urlunparse
+from urllib.parse import quote, urlparse, urlunparse
 
 import requests
 from django.conf import settings
@@ -117,13 +117,13 @@ class GoCatalogApiClient:
         return self._request("GET", "/catalog/filter-descriptions")
 
     def get_item_details(self, sku: str) -> dict[str, Any]:
-        return self._request("GET", f"/catalog/items/{sku}")
+        return self._request("GET", f"/catalog/items/{quote(sku, safe='')}")
 
     def add_item(self, payload: dict[str, Any]) -> dict[str, Any]:
         return self._request("POST", "/admin/items", json=payload)
 
-    def edit_item(self, item_id: int, payload: dict[str, Any]) -> dict[str, Any]:
-        return self._request("POST", f"/admin/items/edit/{item_id}", json=payload)
+    def edit_item(self, sku: str, payload: dict[str, Any]) -> dict[str, Any]:
+        return self._request("POST", f"/admin/items/edit/{quote(sku, safe='')}", json=payload)
 
     def suggest_filter(self, payload: dict[str, Any]) -> dict[str, Any]:
         return self._request("POST", "/admin/filters", json=payload)

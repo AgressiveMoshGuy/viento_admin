@@ -15,11 +15,8 @@
   if (!textarea || !schemaNode) return;
 
   let schema;
-  let itemsById = {};
   try {
     schema = JSON.parse(schemaNode.textContent);
-    const itemsNode = document.getElementById("specs-items");
-    if (itemsNode) itemsById = JSON.parse(itemsNode.textContent) || {};
   } catch (_err) {
     return; // нет данных для редактора: остаётся обычное поле
   }
@@ -66,7 +63,6 @@
 
   // ---- состояние ----------------------------------------------------------
   let entries = []; // [{ key, value }]
-  let dirty = false;
   let counter = 0;
 
   function parseTextarea() {
@@ -95,7 +91,6 @@
   }
 
   function commit() {
-    dirty = true;
     textarea.value = serialize();
     status.textContent = "";
   }
@@ -258,19 +253,6 @@
     status.textContent = "";
     load(parsed);
   });
-
-  // В форме правки: выбрали товар, подставляем его текущие характеристики.
-  const idInput = document.getElementById("id_item_id");
-  function fillFromItem() {
-    if (!idInput) return;
-    const known = itemsById[String(idInput.value).trim()];
-    if (!known) return;
-    if (dirty && !window.confirm("Заменить характеристики на те, что сейчас у этого товара?")) return;
-    textarea.value = JSON.stringify(known, null, 2);
-    dirty = false;
-    load(parseTextarea() || []);
-  }
-  if (idInput) idInput.addEventListener("change", fillFromItem);
 
   const initial = parseTextarea();
   if (initial === null) {

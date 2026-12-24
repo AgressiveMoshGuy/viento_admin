@@ -32,6 +32,7 @@ class FakeClient:
         self.items = items if items is not None else make_items()
         self.fail = fail
         self.calls = {"list": 0, "search": 0, "tree": 0, "descriptions": 0, "add": 0}
+        self.edits = []
 
     def _maybe_fail(self):
         if self.fail:
@@ -64,6 +65,10 @@ class FakeClient:
 
     def add_item(self, payload):
         self.calls["add"] += 1
+        return {}
+
+    def edit_item(self, sku, payload):
+        self.edits.append((sku, payload))
         return {}
 
 
@@ -119,7 +124,7 @@ class BarcodeSearchTests(TestCase):
         self.assertContains(response, "Штрихкод: 4627117128753")
         self.assertContains(response, "Найден по штрихкоду:")
         self.assertContains(response, "/catalog/items/4627117128753/")
-        self.assertContains(response, "item_id=2")
+        self.assertContains(response, "/catalog/items/edit/?sku=4627117128753")
         self.assertEqual(self.fake.calls["search"], 0)
 
     def test_partial_barcode_lists_all_matches_without_banner(self):

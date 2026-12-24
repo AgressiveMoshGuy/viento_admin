@@ -72,23 +72,22 @@ class AddItemForm(forms.Form):
         help_text='Характеристики в фигурных скобках, например {"diameter": 100}. Если свойств нет, оставьте пустым.',
     )
     color = forms.CharField(label="Цвет", required=False)
-    material = forms.CharField(label="Материал", required=False)
     weight = forms.FloatField(label="Вес", required=False)
     height = forms.IntegerField(label="Высота", required=False)
     width = forms.IntegerField(label="Ширина", required=False)
     length = forms.IntegerField(label="Длина", required=False)
-    price = forms.IntegerField(label="Цена (копейки)", min_value=0)
+    price = forms.IntegerField(label="Цена (копейки)", min_value=1)
 
 
 class EditItemForm(forms.Form):
-    item_id = forms.IntegerField(
-        label="ID товара",
-        min_value=1,
-        help_text="Число из первой колонки списка товаров.",
-    )
     name = forms.CharField(label="Название", max_length=255, required=False)
     sku = forms.CharField(label="SKU", max_length=128, required=False)
-    category_slug = forms.CharField(label="Категория (латиницей)", required=False)
+    category_id = forms.IntegerField(
+        label="ID категории",
+        min_value=1,
+        required=False,
+        help_text="Число. Его видно в колонке «Категория ID» у товаров из этой категории.",
+    )
     description = forms.CharField(label="Описание", required=False, widget=forms.Textarea)
     filters = JSONTextareaField(
         label="Свойства",
@@ -96,12 +95,11 @@ class EditItemForm(forms.Form):
         widget=forms.Textarea(attrs={"rows": 6}),
     )
     color = forms.CharField(label="Цвет", required=False)
-    material = forms.CharField(label="Материал", required=False)
     weight = forms.FloatField(label="Вес", required=False)
     height = forms.IntegerField(label="Высота", required=False)
     width = forms.IntegerField(label="Ширина", required=False)
     length = forms.IntegerField(label="Длина", required=False)
-    price = forms.IntegerField(label="Цена (копейки)", min_value=0, required=False)
+    price = forms.IntegerField(label="Цена (копейки)", min_value=1, required=False)
 
 
 class SuggestFilterForm(forms.Form):
