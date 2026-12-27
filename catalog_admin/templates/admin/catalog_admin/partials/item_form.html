@@ -38,8 +38,8 @@
   {% endfor %}
 
   <div class="catalog-form-actions">
-    <button type="submit">{{ submit_label }}</button>
-    <a class="catalog-secondary-link" href="{% url 'admin:catalog_items' %}">Отмена</a>
+    <button type="submit" class="catalog-btn--primary">{{ submit_label }}</button>
+    <a href="{% url 'admin:catalog_items' %}">Отмена</a>
   </div>
 </form>
 {% if specs_schema %}

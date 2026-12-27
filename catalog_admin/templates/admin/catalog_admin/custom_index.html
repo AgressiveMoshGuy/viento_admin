@@ -1,10 +1,9 @@
 {% extends "admin/index.html" %}
 
 {% block content %}
-<div class="catalog-shortcut-card">
-  <strong>Каталог:</strong>
-  <a href="{% url 'admin:catalog_items' %}">Список товаров и разделы каталога</a>
-  · <a href="{% url 'admin:catalog_help' %}">Как работать</a>
+<div class="catalog-shortcut">
+  <a class="catalog-btn catalog-btn--primary" href="{% url 'admin:catalog_items' %}">Открыть каталог</a>
+  <a href="{% url 'admin:catalog_help' %}">Как работать</a>
 </div>
 {{ block.super }}
 {% endblock %}
