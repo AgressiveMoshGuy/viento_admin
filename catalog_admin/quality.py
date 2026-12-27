@@ -39,6 +39,8 @@ CHECKS: tuple[Check, ...] = (
     Check("no_specs", "Без характеристик", "Нет ни одной характеристики: товар не найти через фильтры.", _no_specs),
     Check("no_sku", "Без артикула", "Не указан SKU (штрихкод): карточку не открыть по адресу и не найти сканером.", lambda item: _blank(item.get("sku"))),
     Check("no_weight", "Без веса", "Вес не указан.", lambda item: not item.get("weight")),
+    Check("no_dimensions", "Без размеров", "Не указана высота, ширина или длина.",
+          lambda item: any(not item.get(field) for field in ("height", "width", "length"))),
 )
 
 _BY_KEY = {check.key: check for check in CHECKS}

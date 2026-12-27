@@ -7,7 +7,8 @@ from .test_items_list import make_items
 
 def full_item(**overrides):
     item = {"id": 1, "sku": "4627117123503", "name": "Вентилятор", "category_id": 1, "price": 100000,
-            "description": "Осевой", "weight": 0.5, "filters": {"diameter": 100}}
+            "description": "Осевой", "weight": 0.5, "filters": {"diameter": 100},
+            "height": 300, "width": 300, "length": 300}
     item.update(overrides)
     return item
 
@@ -23,6 +24,7 @@ class ChecksTests(SimpleTestCase):
             "no_specs": full_item(filters={}),
             "no_sku": full_item(sku=None),
             "no_weight": full_item(weight=None),
+            "no_dimensions": full_item(height=0),
         }
         for key, item in cases.items():
             with self.subTest(key=key):
@@ -39,6 +41,12 @@ class ChecksTests(SimpleTestCase):
         self.assertTrue(issue_matches(full_item(filters={"a": "", "b": None, "c": []}), "no_specs"))
         self.assertTrue(issue_matches(full_item(filters=None), "no_specs"))
         self.assertFalse(issue_matches(full_item(filters={"timer": False}), "no_specs"))
+
+    def test_missing_each_dimension_counts_as_missing(self):
+        for field in ("height", "width", "length"):
+            for value in (None, 0):
+                with self.subTest(field=field, value=value):
+                    self.assertTrue(issue_matches(full_item(**{field: value}), "no_dimensions"))
 
     def test_unknown_issue_is_not_valid_and_matches_nothing(self):
         self.assertFalse(is_valid_issue("bogus"))
