@@ -7,9 +7,12 @@
   {{ block.super }}
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@200;300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'catalog_admin/catalog_admin.css' %}?v=18">
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'catalog_admin/catalog_admin.css' %}?v=19">
 {% endblock %}
+
+{# Тема одна, светлая: стили каталога на тёмный фон не рассчитаны #}
+{% block dark-mode-vars %}{% endblock %}
 
 {% block extrahead %}
   {{ block.super }}
@@ -19,7 +22,24 @@
 {% block bodyclass %}{{ block.super }} catalog-theme{% endblock %}
 
 {% block branding %}
-<h1 id="site-name"><a href="{% url 'admin:index' %}">{{ site_header|default:_('Django administration') }}</a></h1>
+<h1 id="site-name"><a href="{% url 'admin:index' %}">
+  <svg width="36" height="28" viewBox="0 0 36 28" fill="none" stroke="#0e1b2c" stroke-width="3" stroke-linecap="round" aria-hidden="true">
+    <path d="M2 6h9M2 14h9M2 22h9"/>
+    <path d="M18 3v22" stroke-width="7"/>
+    <path d="M18 5.5v18" stroke="#ffffff" stroke-dasharray="2.5 2.7" stroke-linecap="butt"/>
+    <path d="M25 9c3-.5 6-2 8.5-4.5M25 14h9M25 19c3 .5 6 2 8.5 4.5" stroke="#3ba7e6"/>
+  </svg>
+  {{ site_header|default:_('Django administration') }}</a></h1>
+{% endblock %}
+
+{% block welcome-msg %}<span class="catalog-user"><strong>{% firstof user.get_short_name user.get_username %}</strong></span>{% endblock %}
+
+{% block userlinks %}
+  {% if user.has_usable_password %}<a href="{% url 'admin:password_change' %}">{% translate 'Change password' %}</a>{% endif %}
+  <form id="logout-form" method="post" action="{% url 'admin:logout' %}">
+    {% csrf_token %}
+    <button type="submit">{% translate 'Log out' %}</button>
+  </form>
 {% endblock %}
 
 {% block nav-global %}{% endblock %}

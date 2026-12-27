@@ -1,10 +1,9 @@
 <div class="catalog-panel catalog-panel--filters catalog-panel--side">
-  <h3>Список фильтров</h3>
+  <h3>Фильтры</h3>
   {% if filters_tree %}
     <div class="filter-card-list">
       {% for f in filters_tree %}
         <section class="filter-card{% if f.is_active %} filter-card--active{% endif %}">
-          <br>
           <div class="filter-card-title"><strong>{{ f.label }}</strong></div>
           {% if f.use_range_slider %}
             <div
@@ -23,7 +22,6 @@
                 >
                 <strong class="filter-range-current js-filter-range-min-label">{{ f.selected_min }}</strong>
               </label>
-              <br>
               <label class="filter-range-control">
                 <span class="filter-range-name">Макс</span>
                 <input
@@ -49,7 +47,6 @@
                   <span>{{ v.display_value|default:v.value }}</span>
                   <span class="filter-value-count">{{ v.count }}</span>
                 </button>
-                <br>
               {% endfor %}
             </div>
           {% endif %}

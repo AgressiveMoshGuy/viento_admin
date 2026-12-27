@@ -31,7 +31,7 @@
       <div class="catalog-active" aria-label="Выбранные условия">
         <span class="catalog-active__title">Выбрано:</span>
         {% for condition in active_conditions %}<span class="catalog-active__chip">{{ condition }}</span>{% endfor %}
-        <a class="catalog-secondary-link" href="{% url 'admin:catalog_items' %}">Сбросить всё</a>
+        <a href="{% url 'admin:catalog_items' %}">Сбросить всё</a>
       </div>
     {% endif %}
   {% endif %}
